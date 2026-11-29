@@ -83,15 +83,7 @@ export function OnboardingAssessmentPage() {
   const draftKey = user ? `careerpilot_onboarding_draft_${user.uid}` : 'careerpilot_onboarding_draft';
 
   const [draft, setDraft] = useState<OnboardingDraft>(() => {
-    const saved = localStorage.getItem(draftKey);
-    if (saved) {
-      try {
-        return JSON.parse(saved) as OnboardingDraft;
-      } catch {
-        // Ignore malformed draft
-      }
-    }
-    return {
+    const baseDraft: OnboardingDraft = {
       step: 1,
       fullName: profile?.full_name || user?.displayName || '',
       educationLevel: profile?.education_level || '',
@@ -112,6 +104,30 @@ export function OnboardingAssessmentPage() {
       targetTimeline: profile?.target_timeline || '',
       learningPreferences: profile?.learning_preferences || [],
     };
+
+    const saved = localStorage.getItem(draftKey);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved) as Partial<OnboardingDraft>;
+        return {
+          ...baseDraft,
+          ...parsed,
+          programmingLanguages: Array.isArray(parsed.programmingLanguages)
+            ? parsed.programmingLanguages
+            : baseDraft.programmingLanguages,
+          targetTechStack: Array.isArray(parsed.targetTechStack)
+            ? parsed.targetTechStack
+            : baseDraft.targetTechStack,
+          skills: Array.isArray(parsed.skills) ? parsed.skills : baseDraft.skills,
+          learningPreferences: Array.isArray(parsed.learningPreferences)
+            ? parsed.learningPreferences
+            : baseDraft.learningPreferences,
+        };
+      } catch {
+        // Ignore malformed draft
+      }
+    }
+    return baseDraft;
   });
 
   const [customLanguage, setCustomLanguage] = useState('');
@@ -543,9 +559,9 @@ export function OnboardingAssessmentPage() {
               <div className="flex flex-wrap gap-2">
                 {[
                   ...COMMON_TECH_STACK,
-                  ...draft.targetTechStack.filter((t) => !COMMON_TECH_STACK.includes(t)),
+                  ...(draft.targetTechStack ?? []).filter((t) => !COMMON_TECH_STACK.includes(t)),
                 ].map((tech) => {
-                  const active = draft.targetTechStack.includes(tech);
+                  const active = (draft.targetTechStack ?? []).includes(tech);
                   return (
                     <button
                       key={tech}
