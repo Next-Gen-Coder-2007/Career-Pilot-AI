@@ -2,11 +2,9 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   CheckCircle2,
   ClipboardCheck,
   Clock,
-  Copy,
   Eraser,
   Flag,
   Keyboard,
@@ -19,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/input';
+import { CodeBlock } from '@/components/ui/code-block';
 
 interface QuizRunnerProps {
   questions: AssessmentQuestion[];
@@ -55,7 +54,6 @@ export function QuizRunner({
 }: QuizRunnerProps) {
   const [navFilter, setNavFilter] = useState<NavFilter>('all');
   const [showHint, setShowHint] = useState(false);
-  const [copiedCode, setCopiedCode] = useState(false);
 
   const currentQuestion = questions[currentIndex];
   const answeredCount = questions.filter((q) => (answers[q.id] ?? '').trim().length > 0).length;
@@ -68,7 +66,6 @@ export function QuizRunner({
 
   useEffect(() => {
     setShowHint(false);
-    setCopiedCode(false);
   }, [currentIndex]);
 
   useEffect(() => {
@@ -124,17 +121,6 @@ export function QuizRunner({
   const currentAnswer = answers[currentQuestion.id] ?? '';
   const isFlagged = flaggedIds.has(currentQuestion.id);
   const wordCount = currentAnswer.trim() ? currentAnswer.trim().split(/\s+/).length : 0;
-
-  const handleCopyCode = async () => {
-    if (!currentQuestion.codeSnippet) return;
-    try {
-      await navigator.clipboard.writeText(currentQuestion.codeSnippet);
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 1800);
-    } catch {
-      // Clipboard unavailable
-    }
-  };
 
   const difficultyBadgeVariant =
     currentQuestion.difficulty === 'advanced'
@@ -243,29 +229,7 @@ export function QuizRunner({
           <CardContent className="space-y-5 pt-5">
             {/* Code Snippet Block */}
             {currentQuestion.codeSnippet && (
-              <div className="overflow-hidden rounded-xl border border-[#27272A] bg-[#18181B]">
-                <div className="flex items-center justify-between border-b border-[#27272A] px-3.5 py-2 text-[11px] font-medium text-[#A1A1AA]">
-                  <span>Code Context</span>
-                  <button
-                    type="button"
-                    onClick={handleCopyCode}
-                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[#D4D4D8] hover:bg-white/10"
-                  >
-                    {copiedCode ? (
-                      <>
-                        <Check className="h-3 w-3 text-[#4ADE80]" /> Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" /> Copy
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-[#F4F4F5]">
-                  <code>{currentQuestion.codeSnippet}</code>
-                </pre>
-              </div>
+              <CodeBlock code={currentQuestion.codeSnippet} />
             )}
 
             {/* Answer Input */}

@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { CodeBlock } from '@/components/ui/code-block';
 
 interface AssessmentResultsProps {
   results: EvaluateAssessmentResponse;
@@ -333,9 +334,7 @@ export function AssessmentResults({
                     )}
 
                     {originalQuestion?.codeSnippet && (
-                      <pre className="overflow-x-auto rounded-lg border border-[#27272A] bg-[#18181B] p-3 font-mono text-xs text-[#F4F4F5]">
-                        <code>{originalQuestion.codeSnippet}</code>
-                      </pre>
+                      <CodeBlock code={originalQuestion.codeSnippet} compact />
                     )}
 
                     {submittedAnswer !== undefined && (
