@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Publicly readable canonical career catalog (writes restricted to Admin SDK)
+    match /careerRoles/{roleId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /careerCompetencies/{competencyId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /resources/{resourceId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Server-only OTP verification hashes (Admin SDK only)
+    match /emailVerifications/{userId} {
+      allow read, write: if false;
+    }
+
+    // User profile document
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId;
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == userId;
+      allow delete: if isOwner(userId);
+
+      // User subcollections: skills, assessments, roadmaps, projects, progress, careerProfiles, notifications, interviewSessions
+      match /{subcollection}/{docId} {
+        allow read, write: if isOwner(userId)
+          && subcollection in [
+            'skills',
+            'assessments',
+            'roadmaps',
+            'projects',
+            'progress',
+            'careerProfiles',
+            'notifications',
+            'interviewSessions'
+          ];
+      }
+    }
+  }
+}
