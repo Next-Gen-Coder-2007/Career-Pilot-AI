@@ -7,7 +7,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { updateTargetRole } from '@/services/profile.service';
 
 interface CareerPilotContextValue {
-  targetRoleSlug: SupportedRoleSlug;
+  targetRoleSlug: SupportedRoleSlug | null;
+  hasTargetRole: boolean;
   weeklyHours: number;
   skills: UserSkill[];
   setTargetRoleSlug: (slug: SupportedRoleSlug) => Promise<void>;
@@ -20,15 +21,18 @@ const CareerPilotContext = createContext<CareerPilotContextValue | null>(null);
 export function CareerPilotProvider({ children }: { children: ReactNode }) {
   const { user, profile, remoteSkills, refreshProfile } = useAuth();
   const [targetRoleSlug, setTargetRoleSlugState] =
-    useState<SupportedRoleSlug>('full-stack-developer');
-  const [weeklyHours, setWeeklyHours] = useState<number>(12);
+    useState<SupportedRoleSlug | null>(null);
+  const [weeklyHours, setWeeklyHours] = useState<number>(10);
   const [skills, setSkills] = useState<UserSkill[]>([]);
 
   useEffect(() => {
-    if (!profile) return;
-    const roleSlug = (profile.target_role_slug as SupportedRoleSlug) || 'full-stack-developer';
+    if (!profile) {
+      setTargetRoleSlugState(null);
+      return;
+    }
+    const roleSlug = (profile.target_role_slug as SupportedRoleSlug | null) ?? null;
     setTargetRoleSlugState(roleSlug);
-    setWeeklyHours(profile.weekly_hours || 12);
+    setWeeklyHours(profile.weekly_hours || 10);
   }, [profile]);
 
   useEffect(() => {
@@ -79,6 +83,7 @@ export function CareerPilotProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       targetRoleSlug,
+      hasTargetRole: Boolean(targetRoleSlug),
       weeklyHours,
       skills,
       setTargetRoleSlug,
@@ -98,9 +103,17 @@ export function useCareerPilot() {
   if (!ctx) {
     throw new Error('useCareerPilot must be used within CareerPilotProvider');
   }
-  const role = getRoleBySlug(ctx.targetRoleSlug);
-  const readiness = computeReadiness(role, ctx.skills);
-  const skillGaps = computeSkillGaps(role, ctx.skills);
+  const role = getRoleBySlug(ctx.targetRoleSlug ?? 'full-stack-developer');
+  const readiness = ctx.hasTargetRole
+    ? computeReadiness(role, ctx.skills)
+    : {
+        overallScore: 0,
+        demonstratedScore: 0,
+        selfReportedScore: 0,
+        metCompetencies: 0,
+        totalCompetencies: 0,
+      };
+  const skillGaps = ctx.hasTargetRole ? computeSkillGaps(role, ctx.skills) : [];
 
   return {
     ...ctx,

@@ -78,7 +78,7 @@ export function OnboardingAssessmentPage() {
       collegeUniversity: profile?.college_university || '',
       academicYear: profile?.academic_year || '3rd Year',
       careerDomain: profile?.career_domain || 'Web & Software Engineering',
-      targetRoleSlug: profile?.target_role_slug || 'full-stack-developer',
+      targetRoleSlug: profile?.target_role_slug || '',
       customTargetRole: profile?.custom_target_role || '',
       experienceLevel: profile?.experience_level || 'student',
       programmingLanguages: profile?.programming_languages || [],
@@ -180,6 +180,7 @@ export function OnboardingAssessmentPage() {
     }
     if (stepNumber === 2) {
       if (!draft.careerDomain) return 'Please select a preferred career domain.';
+      if (!draft.targetRoleSlug) return 'Please select your target job role.';
       if (draft.targetRoleSlug === 'custom' && draft.customTargetRole.trim().length < 2) {
         return 'Please enter your custom target job role.';
       }
@@ -391,6 +392,9 @@ export function OnboardingAssessmentPage() {
                 onChange={(e) => updateField('targetRoleSlug', e.target.value)}
                 className="flex h-10 w-full rounded-lg border border-[#E8EAF0] bg-white px-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
               >
+                <option value="" disabled>
+                  Select a target role...
+                </option>
                 {CAREER_ROLES.map((r) => (
                   <option key={r.slug} value={r.slug}>
                     {r.title}

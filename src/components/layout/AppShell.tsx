@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
+import { notify } from '@/lib/feedback';
 
 interface NavItem {
   to: string;
@@ -48,23 +49,42 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
   const navigate = useNavigate();
   const { user, profile, signOut } = useAuth();
 
-  const activeItem = navItems.find((item) => item.to === location.pathname) ?? navItems[0];
-  const displayName = profile?.full_name || user?.email || 'Student';
+  const onboardingComplete = Boolean(profile?.onboarding_completed);
+  const activeItem =
+    navItems.find((item) => item.to === location.pathname) ??
+    (location.pathname === '/onboarding'
+      ? { to: '/onboarding', label: 'Complete Profile', icon: Compass }
+      : navItems[0]);
+  const displayName = profile?.full_name || user?.displayName || user?.email || 'Student';
+  const roleLabel = onboardingComplete && profile?.target_role_slug ? targetRoleTitle : 'Profile Incomplete';
 
   const renderNavLinks = (onNavigate?: () => void) => (
     <nav aria-label="Primary navigation" className="flex flex-col gap-1 px-3 py-4">
       {navItems.map(({ to, label, icon: Icon }) => {
         const isActive = location.pathname === to;
+        const isLocked = !onboardingComplete && to !== '/settings';
         return (
           <NavLink
             key={to}
             to={to}
-            onClick={onNavigate}
+            onClick={(e) => {
+              if (isLocked) {
+                e.preventDefault();
+                notify.warning('First complete your profile to continue.');
+                if (location.pathname !== '/onboarding') {
+                  navigate('/onboarding');
+                }
+                return;
+              }
+              onNavigate?.();
+            }}
             className={cn(
               'relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/30',
               isActive
                 ? 'text-[#635BFF]'
-                : 'text-[#71717A] hover:bg-[#F8F9FC] hover:text-[#18181B]'
+                : isLocked
+                  ? 'text-[#71717A]/60 hover:bg-[#F8F9FC]'
+                  : 'text-[#71717A] hover:bg-[#F8F9FC] hover:text-[#18181B]'
             )}
           >
             {isActive && (
@@ -103,12 +123,12 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
               Target Role
             </p>
             <p className="mt-1 truncate text-[13px] font-semibold text-[#18181B]">
-              {targetRoleTitle}
+              {roleLabel}
             </p>
             <div className="mt-2 flex items-center justify-between text-xs text-[#71717A]">
               <span>Readiness</span>
               <span className="tabular-nums font-semibold text-[#635BFF]">
-                {readinessScore}%
+                {onboardingComplete ? `${readinessScore}%` : 'Pending'}
               </span>
             </div>
           </div>
@@ -178,12 +198,14 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Badge variant="default" className="hidden sm:inline-flex">
-              {targetRoleTitle}
+            <Badge variant={onboardingComplete ? 'default' : 'warning'} className="hidden sm:inline-flex">
+              {roleLabel}
             </Badge>
-            <Badge variant="primary" className="tabular-nums">
-              {readinessScore}% Ready
-            </Badge>
+            {onboardingComplete && (
+              <Badge variant="primary" className="tabular-nums">
+                {readinessScore}% Ready
+              </Badge>
+            )}
             <span className="hidden text-xs font-medium text-[#71717A] md:inline">
               {displayName}
             </span>

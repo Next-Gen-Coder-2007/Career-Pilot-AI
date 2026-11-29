@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { notify } from '@/lib/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export interface ProtectedRouteProps {
@@ -14,6 +15,19 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
   const { user, profile, isLoading } = useAuth();
   const location = useLocation();
+
+  const needsOnboarding =
+    Boolean(user?.emailVerified) &&
+    requireOnboarding &&
+    Boolean(profile && !profile.onboarding_completed) &&
+    location.pathname !== '/onboarding' &&
+    location.pathname !== '/settings';
+
+  useEffect(() => {
+    if (needsOnboarding) {
+      notify.warning('First complete your profile to continue.');
+    }
+  }, [needsOnboarding, location.pathname]);
 
   if (isLoading) {
     return (
@@ -35,7 +49,7 @@ export function ProtectedRoute({
     return <Navigate to="/verify-email" replace />;
   }
 
-  if (requireOnboarding && profile && !profile.onboarding_completed && location.pathname !== '/onboarding') {
+  if (needsOnboarding) {
     return <Navigate to="/onboarding" replace />;
   }
 
