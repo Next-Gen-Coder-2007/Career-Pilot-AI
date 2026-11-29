@@ -1,5 +1,7 @@
 # Dependencies & build output
 node_modules/
+functions/node_modules/
+functions/lib/
 dist/
 dist-ssr/
 *.local
@@ -8,14 +10,18 @@ dist-ssr/
 .env
 .env.local
 .env.*.local
+serviceAccountKey.json
 
-# Supabase local temp files
-supabase/.temp/
-supabase/.branches/
+# Firebase local cache & logs
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
 
 # Local AI agent instructions & skills (do not push)
 .agents/
 AGENTS.md
+docs/DEMO_SCRIPT.md
 
 # Editor & OS files
 .DS_Store
