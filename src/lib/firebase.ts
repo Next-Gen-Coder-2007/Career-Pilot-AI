@@ -37,7 +37,7 @@ if (typeof window !== 'undefined' && env.isConfigured) {
     // Fallback to default persistence if storage is restricted
   });
 
-  if (env.appCheckSiteKey) {
+  if (env.enableAppCheck && env.appCheckSiteKey) {
     initializeAppCheck(firebaseApp, {
       provider: new ReCaptchaV3Provider(env.appCheckSiteKey),
       isTokenAutoRefreshEnabled: true,
