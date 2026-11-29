@@ -111,8 +111,14 @@ export interface PortfolioProjectRow {
   expected_outcome: string | null;
   deliverables: string[];
   evaluation_criteria: string[];
+  architecture_overview?: string | null;
+  implementation_steps?: string[];
+  completed_items?: string[];
+  build_notes?: string | null;
   status: ProjectStatus;
   repo_url: string | null;
+  demo_url?: string | null;
+  is_custom?: boolean;
   attachment_url?: string | null;
   created_at: string;
   updated_at?: string;

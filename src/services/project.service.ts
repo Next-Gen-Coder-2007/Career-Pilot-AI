@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -38,6 +39,8 @@ interface GeneratedProjectsPayload {
     expectedOutcome: string;
     deliverables: string[];
     evaluationCriteria: string[];
+    architectureOverview: string;
+    implementationSteps: string[];
   }>;
 }
 
@@ -65,8 +68,14 @@ function mapProjectRow(p: PortfolioProjectRow): ProjectRecommendationDTO {
     expectedOutcome: p.expected_outcome ?? undefined,
     deliverables: p.deliverables ?? [],
     evaluationCriteria: p.evaluation_criteria ?? [],
+    architectureOverview: p.architecture_overview ?? undefined,
+    implementationSteps: p.implementation_steps ?? [],
+    completedItems: p.completed_items ?? [],
+    buildNotes: p.build_notes ?? '',
     status: p.status,
     repoUrl: p.repo_url,
+    demoUrl: p.demo_url ?? null,
+    isCustom: p.is_custom ?? false,
   };
 }
 
@@ -143,6 +152,8 @@ export async function generateProjectRecommendations(
               expectedOutcome: Schema.string(),
               deliverables: Schema.array({ items: Schema.string() }),
               evaluationCriteria: Schema.array({ items: Schema.string() }),
+              architectureOverview: Schema.string(),
+              implementationSteps: Schema.array({ items: Schema.string() }),
             },
           }),
         }),
@@ -151,7 +162,7 @@ export async function generateProjectRecommendations(
 
     const aiRes = await generateStructuredAI<GeneratedProjectsPayload>({
       systemInstruction:
-        'You are a Senior Engineering Mentor. Recommend 3 to 5 progressive portfolio projects (starter, intermediate, capstone) closing the student missing competencies. NEVER recommend generic CRUD, weather, or basic chatbot apps. NEVER invent GitHub URLs.',
+        'You are a Principal Engineering Mentor. Recommend 3 to 5 progressive portfolio projects (starter, intermediate, capstone) closing the student missing competencies. Include a concise architectureOverview (components, data flow, key trade-offs) and 4-6 ordered implementationSteps. NEVER recommend generic CRUD, weather, or basic chatbot apps. NEVER invent GitHub URLs.',
       prompt: JSON.stringify({
         targetRoleSlug,
         experienceLevel: profile?.experience_level ?? 'student',
@@ -212,8 +223,14 @@ export async function generateProjectRecommendations(
         expected_outcome: p.expectedOutcome,
         deliverables: p.deliverables,
         evaluation_criteria: p.evaluationCriteria,
+        architecture_overview: p.architectureOverview ?? null,
+        implementation_steps: p.implementationSteps ?? [],
+        completed_items: [],
+        build_notes: '',
         status: 'saved',
         repo_url: null,
+        demo_url: null,
+        is_custom: false,
         created_at: now,
         updated_at: now,
       };
@@ -235,12 +252,232 @@ export async function generateProjectRecommendations(
   }
 }
 
+export function isValidOptionalHttpUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export async function toggleProjectChecklistItem(
+  projectId: string,
+  userId: string,
+  completedItems: string[]
+): Promise<ApiResponse<null>> {
+  if (!isFirebaseConfigured) return { success: true, data: null, error: null };
+  try {
+    await updateDoc(doc(db, 'users', userId, 'projects', projectId), {
+      completed_items: completedItems,
+      updated_at: new Date().toISOString(),
+    });
+    return { success: true, data: null, error: null };
+  } catch (err) {
+    return {
+      success: false,
+      data: null,
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: err instanceof Error ? err.message : 'Failed to update checklist.',
+      },
+    };
+  }
+}
+
+export async function updateProjectDetails(
+  projectId: string,
+  userId: string,
+  updates: {
+    repoUrl?: string;
+    demoUrl?: string;
+    buildNotes?: string;
+  }
+): Promise<ApiResponse<null>> {
+  if (updates.repoUrl !== undefined && !isValidOptionalHttpUrl(updates.repoUrl)) {
+    return {
+      success: false,
+      data: null,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Repository URL must start with http:// or https://',
+      },
+    };
+  }
+  if (updates.demoUrl !== undefined && !isValidOptionalHttpUrl(updates.demoUrl)) {
+    return {
+      success: false,
+      data: null,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Live Demo URL must start with http:// or https://',
+      },
+    };
+  }
+
+  if (!isFirebaseConfigured) return { success: true, data: null, error: null };
+
+  try {
+    await updateDoc(doc(db, 'users', userId, 'projects', projectId), {
+      ...(updates.repoUrl !== undefined ? { repo_url: updates.repoUrl.trim() || null } : {}),
+      ...(updates.demoUrl !== undefined ? { demo_url: updates.demoUrl.trim() || null } : {}),
+      ...(updates.buildNotes !== undefined ? { build_notes: updates.buildNotes } : {}),
+      updated_at: new Date().toISOString(),
+    });
+    return { success: true, data: null, error: null };
+  } catch (err) {
+    return {
+      success: false,
+      data: null,
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: err instanceof Error ? err.message : 'Failed to save project details.',
+      },
+    };
+  }
+}
+
+export interface CreateCustomProjectInput {
+  title: string;
+  difficulty: 'starter' | 'intermediate' | 'capstone';
+  problemStatement: string;
+  estimatedHours: number;
+  techStack: string[];
+  targetSkills: string[];
+  deliverables: string[];
+  repoUrl?: string;
+  demoUrl?: string;
+}
+
+export async function createCustomProject(
+  userId: string,
+  targetRoleSlug: string,
+  input: CreateCustomProjectInput
+): Promise<ApiResponse<ProjectRecommendationDTO>> {
+  if (!input.title.trim() || !input.problemStatement.trim()) {
+    return {
+      success: false,
+      data: null,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Project title and problem statement are required.',
+      },
+    };
+  }
+  if (input.repoUrl && !isValidOptionalHttpUrl(input.repoUrl)) {
+    return {
+      success: false,
+      data: null,
+      error: { code: 'VALIDATION_ERROR', message: 'Repository URL must use http:// or https://' },
+    };
+  }
+  if (input.demoUrl && !isValidOptionalHttpUrl(input.demoUrl)) {
+    return {
+      success: false,
+      data: null,
+      error: { code: 'VALIDATION_ERROR', message: 'Live Demo URL must use http:// or https://' },
+    };
+  }
+  if (!isFirebaseConfigured) {
+    return {
+      success: false,
+      data: null,
+      error: { code: 'INTERNAL_ERROR', message: 'Firebase is not configured.' },
+    };
+  }
+
+  try {
+    const now = new Date().toISOString();
+    const row: Omit<PortfolioProjectRow, 'id'> = {
+      user_id: userId,
+      role_slug: targetRoleSlug,
+      title: input.title.trim(),
+      difficulty: input.difficulty,
+      problem_statement: input.problemStatement.trim(),
+      why_relevant: 'Custom portfolio build added by candidate.',
+      estimated_hours: Math.max(2, Math.round(input.estimatedHours || 10)),
+      tech_stack: input.techStack,
+      target_skills: input.targetSkills,
+      core_features: input.deliverables,
+      advanced_features: [],
+      expected_outcome: 'Demonstrated production implementation in portfolio.',
+      deliverables: input.deliverables,
+      evaluation_criteria: [
+        'Clean modular architecture and typed interfaces',
+        'Working deployment or reproducible README setup',
+        'Error handling and edge-case coverage',
+      ],
+      architecture_overview: null,
+      implementation_steps: [],
+      completed_items: [],
+      build_notes: '',
+      status: 'in_progress',
+      repo_url: input.repoUrl?.trim() || null,
+      demo_url: input.demoUrl?.trim() || null,
+      is_custom: true,
+      created_at: now,
+      updated_at: now,
+    };
+
+    const ref = await addDoc(collection(db, 'users', userId, 'projects'), row);
+    await updateDoc(ref, { id: ref.id });
+    return { success: true, data: mapProjectRow({ ...row, id: ref.id }), error: null };
+  } catch (err) {
+    return {
+      success: false,
+      data: null,
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: err instanceof Error ? err.message : 'Failed to create project.',
+      },
+    };
+  }
+}
+
+export async function deleteProject(
+  projectId: string,
+  userId: string
+): Promise<ApiResponse<null>> {
+  if (!isFirebaseConfigured) return { success: true, data: null, error: null };
+  try {
+    await deleteDoc(doc(db, 'users', userId, 'projects', projectId));
+    return { success: true, data: null, error: null };
+  } catch (err) {
+    return {
+      success: false,
+      data: null,
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: err instanceof Error ? err.message : 'Failed to delete project.',
+      },
+    };
+  }
+}
+
 export async function updateProjectStatusAndVerifySkills(
   project: ProjectRecommendationDTO,
   userId: string,
   nextStatus: ProjectStatus,
-  repoUrl?: string
+  repoUrl?: string,
+  demoUrl?: string,
+  buildNotes?: string
 ): Promise<ApiResponse<null>> {
+  if (repoUrl !== undefined && !isValidOptionalHttpUrl(repoUrl)) {
+    return {
+      success: false,
+      data: null,
+      error: { code: 'VALIDATION_ERROR', message: 'Repository URL must use http:// or https://' },
+    };
+  }
+  if (demoUrl !== undefined && !isValidOptionalHttpUrl(demoUrl)) {
+    return {
+      success: false,
+      data: null,
+      error: { code: 'VALIDATION_ERROR', message: 'Live Demo URL must use http:// or https://' },
+    };
+  }
   if (!isFirebaseConfigured) return { success: true, data: null, error: null };
 
   try {
@@ -248,6 +485,8 @@ export async function updateProjectStatusAndVerifySkills(
     await updateDoc(doc(db, 'users', userId, 'projects', project.id), {
       status: nextStatus,
       ...(repoUrl !== undefined ? { repo_url: repoUrl.trim() || null } : {}),
+      ...(demoUrl !== undefined ? { demo_url: demoUrl.trim() || null } : {}),
+      ...(buildNotes !== undefined ? { build_notes: buildNotes } : {}),
       updated_at: now,
     });
 

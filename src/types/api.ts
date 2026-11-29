@@ -237,8 +237,14 @@ export interface ProjectRecommendationDTO {
   expectedOutcome?: string;
   deliverables: string[];
   evaluationCriteria: string[];
+  architectureOverview?: string;
+  implementationSteps?: string[];
+  completedItems?: string[];
+  buildNotes?: string;
   status: ProjectStatus;
   repoUrl?: string | null;
+  demoUrl?: string | null;
+  isCustom?: boolean;
 }
 
 export interface RecommendProjectsResponse {
