@@ -103,10 +103,10 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F8F9FC] text-[#18181B]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-[#E8EAF0] bg-white lg:flex">
-        <div className="flex h-14 items-center gap-2.5 border-b border-[#E8EAF0] px-5">
+    <div className="flex h-[100dvh] overflow-hidden bg-[#F8F9FC] text-[#18181B]">
+      {/* Desktop Sidebar — fixed full height */}
+      <aside className="hidden h-full w-60 shrink-0 flex-col border-r border-[#E8EAF0] bg-white lg:flex">
+        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-[#E8EAF0] px-5">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#635BFF] text-white">
             <Compass className="h-4 w-4" strokeWidth={2} />
           </div>
@@ -180,9 +180,9 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
         )}
       </AnimatePresence>
 
-      {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E8EAF0] bg-white/95 px-4 backdrop-blur-sm sm:px-6">
+      {/* Main Content — fixed topbar + independently scrollable center */}
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#E8EAF0] bg-white px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -225,15 +225,17 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1280px] flex-1 p-4 sm:p-6">
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {children}
-          </motion.div>
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="mx-auto w-full max-w-[1280px]">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {children}
+            </motion.div>
+          </div>
         </main>
       </div>
     </div>

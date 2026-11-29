@@ -13,6 +13,8 @@ const FIREBASE_ERROR_MAP: Record<string, string> = {
   'unavailable': 'Service is temporarily unavailable. Check your connection and retry.',
   'requires an index': 'Database index is not ready yet. Please try again shortly.',
   'failed-precondition': 'Required service configuration is pending.',
+  'Firebase App Check token is invalid': 'App Check verification failed. Ensure App Check is unenforced or configured for this domain.',
+  'AI/fetch-error': 'AI service request failed. Check Firebase AI Logic configuration and retry.',
 };
 
 function sanitizeErrorText(raw: string): string {
