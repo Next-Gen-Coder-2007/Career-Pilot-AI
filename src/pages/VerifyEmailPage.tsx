@@ -3,7 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { Compass, MailCheck, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { notify } from '@/lib/feedback';
-import { sendVerificationCodeEmail, verifyEmailOtp } from '@/services/auth.service';
+import {
+  refreshEmailVerificationStatus,
+  sendVerificationCodeEmail,
+  verifyEmailOtp,
+} from '@/services/auth.service';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -66,7 +70,29 @@ export function VerifyEmailPage() {
     }
 
     setCooldown(60);
-    notify.success('Verification code sent to your email.');
+    notify.success(
+      res.data?.mode === 'link'
+        ? 'Verification link sent to your email inbox. Click it, then click Check Verification.'
+        : 'Verification code sent to your email.'
+    );
+  };
+
+  const handleCheckLink = async () => {
+    setVerifying(true);
+    const res = await refreshEmailVerificationStatus();
+    setVerifying(false);
+
+    if (!res.success && res.error) {
+      notify.error(res.error.message);
+      return;
+    }
+    if (!res.data?.verified) {
+      notify.info('Email is not verified yet. Please click the verification link in your inbox.');
+      return;
+    }
+    await refreshProfile();
+    notify.success('Email verified! Welcome to CareerPilot AI.');
+    navigate(profile?.onboarding_completed ? '/dashboard' : '/onboarding', { replace: true });
   };
 
   return (
@@ -111,6 +137,16 @@ export function VerifyEmailPage() {
               Verify Email
             </Button>
           </form>
+
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            disabled={verifying}
+            onClick={handleCheckLink}
+          >
+            I&apos;ve Verified via Email Link — Continue
+          </Button>
 
           <div className="flex items-center justify-between pt-2 text-xs text-[#71717A]">
             <Button

@@ -1,6 +1,7 @@
 import {
   confirmPasswordReset,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -185,7 +186,7 @@ export async function signOutUser(): Promise<ApiResponse<null>> {
 }
 
 export async function sendVerificationCodeEmail(): Promise<
-  ApiResponse<{ sent?: boolean; alreadyVerified?: boolean }>
+  ApiResponse<{ sent?: boolean; alreadyVerified?: boolean; mode?: 'otp' | 'link' }>
 > {
   if (!isFirebaseConfigured) return unconfiguredError();
 
@@ -195,14 +196,59 @@ export async function sendVerificationCodeEmail(): Promise<
       'sendVerificationEmail'
     );
     const result = await fn({});
-    return { success: true, data: result.data, error: null };
+    return { success: true, data: { ...result.data, mode: 'otp' }, error: null };
+  } catch {
+    if (auth.currentUser) {
+      if (auth.currentUser.emailVerified) {
+        return { success: true, data: { alreadyVerified: true }, error: null };
+      }
+      try {
+        await sendEmailVerification(auth.currentUser);
+        return { success: true, data: { sent: true, mode: 'link' }, error: null };
+      } catch (fallbackErr) {
+        return {
+          success: false,
+          data: null,
+          error: {
+            code: 'INTERNAL_ERROR',
+            message:
+              fallbackErr instanceof Error
+                ? fallbackErr.message
+                : 'Failed to send verification email.',
+          },
+        };
+      }
+    }
+    return {
+      success: false,
+      data: null,
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'Failed to send verification email.',
+      },
+    };
+  }
+}
+
+export async function refreshEmailVerificationStatus(): Promise<
+  ApiResponse<{ verified: boolean }>
+> {
+  if (!isFirebaseConfigured || !auth.currentUser) return unconfiguredError();
+  try {
+    await auth.currentUser.reload();
+    await auth.currentUser.getIdToken(true);
+    return {
+      success: true,
+      data: { verified: Boolean(auth.currentUser.emailVerified) },
+      error: null,
+    };
   } catch (err) {
     return {
       success: false,
       data: null,
       error: {
         code: 'INTERNAL_ERROR',
-        message: err instanceof Error ? err.message : 'Failed to send verification email.',
+        message: err instanceof Error ? err.message : 'Unable to check verification status.',
       },
     };
   }
