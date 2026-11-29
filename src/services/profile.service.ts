@@ -21,6 +21,7 @@ export interface OnboardingPayload {
   customTargetRole: string | null;
   experienceLevel: ExperienceLevel;
   programmingLanguages: string[];
+  targetTechStack?: string[];
   weeklyHours: number;
   targetTimeline: string;
   learningPreferences: string[];
@@ -148,6 +149,7 @@ export async function saveOnboardingProfile(
       custom_target_role: payload.customTargetRole?.trim() || null,
       experience_level: payload.experienceLevel,
       programming_languages: payload.programmingLanguages,
+      target_tech_stack: payload.targetTechStack ?? [],
       weekly_hours: payload.weeklyHours,
       target_timeline: payload.targetTimeline,
       learning_preferences: payload.learningPreferences,

@@ -192,7 +192,7 @@ Roadmap design rules:
    - Phase 1: Core Foundations & Critical Gaps
    - Phase 2: Production Engineering & Role Depth
    - Phase 3: Capstone Integration & Interview Readiness
-2. Base the roadmap directly on prioritizedSkillGaps (critical -> moderate -> minor) and requiredCompetencies. Every milestone's "targetSkill" MUST correspond to a real competency for ${roleDef.title}.
+2. If the candidate specifies targetTechStack, programmingLanguages, or customTargetRole, anchor EVERY milestone, task, exercise, and resource strictly to THEIR chosen stack—do NOT force unrelated default frameworks. Use prioritizedSkillGaps and requiredCompetencies as supporting benchmarks where relevant.
 3. Make every milestone concrete and actionable:
    - 4 to 6 specific "tasks" per milestone (balance theory, coding, practice, revision, project — no vague "Learn X" tasks; specify exact concepts, APIs, or mini-builds).
    - 2 to 3 hands-on "practicalExercises" tied to each competency's practicalEvidence.
@@ -201,12 +201,13 @@ Roadmap design rules:
 4. Calibrate "estimatedHours" per milestone, "weekLabel" (e.g., "Weeks 1-2"), and "totalEstimatedWeeks" accurately to the user's weeklyHours (${weeklyHours} hrs/week) and targetTimeline.`,
       prompt: JSON.stringify({
         targetRoleSlug,
-        roleTitle: roleDef.title,
+        roleTitle: profile?.custom_target_role || roleDef.title,
         roleSummary: roleDef.summary,
         weeklyHours,
         targetTimeline: profile?.target_timeline ?? '3-6 Months',
         experienceLevel: profile?.experience_level ?? 'student',
         programmingLanguages: profile?.programming_languages ?? [],
+        targetTechStack: profile?.target_tech_stack ?? [],
         learningPreferences: profile?.learning_preferences ?? ['Hands-on Projects'],
         requiredCompetencies: roleDef.competencies.map((c) => ({
           skillName: c.skillName,

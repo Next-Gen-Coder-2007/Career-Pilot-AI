@@ -38,6 +38,25 @@ const LEARNING_PREFERENCES = [
 ];
 const SKILL_LEVELS: Array<Exclude<SkillLevel, 'none'>> = ['beginner', 'intermediate', 'advanced'];
 
+const COMMON_TECH_STACK = [
+  'React',
+  'Next.js',
+  'Angular',
+  'Vue',
+  'Node.js',
+  'FastAPI',
+  'Django',
+  'Spring Boot',
+  'PostgreSQL',
+  'MongoDB',
+  'Redis',
+  'Docker',
+  'Kubernetes',
+  'AWS',
+  'PyTorch',
+  'Flutter',
+];
+
 interface OnboardingDraft {
   step: number;
   fullName: string;
@@ -49,6 +68,7 @@ interface OnboardingDraft {
   customTargetRole: string;
   experienceLevel: ExperienceLevel;
   programmingLanguages: string[];
+  targetTechStack: string[];
   skills: Array<{ skillName: string; category: string; level: SkillLevel }>;
   weeklyHours: string;
   targetTimeline: string;
@@ -74,28 +94,31 @@ export function OnboardingAssessmentPage() {
     return {
       step: 1,
       fullName: profile?.full_name || user?.displayName || '',
-      educationLevel: profile?.education_level || 'Undergraduate',
+      educationLevel: profile?.education_level || '',
       collegeUniversity: profile?.college_university || '',
-      academicYear: profile?.academic_year || '3rd Year',
-      careerDomain: profile?.career_domain || 'Web & Software Engineering',
+      academicYear: profile?.academic_year || '',
+      careerDomain: profile?.career_domain || '',
       targetRoleSlug: profile?.target_role_slug || '',
       customTargetRole: profile?.custom_target_role || '',
       experienceLevel: profile?.experience_level || 'student',
       programmingLanguages: profile?.programming_languages || [],
+      targetTechStack: profile?.target_tech_stack || [],
       skills: remoteSkills.map((s) => ({
         skillName: s.skillName,
         category: s.category,
         level: s.level,
       })),
-      weeklyHours: String(profile?.weekly_hours || 12),
-      targetTimeline: profile?.target_timeline || '3–6 Months',
-      learningPreferences: profile?.learning_preferences || ['Hands-on Projects'],
+      weeklyHours: profile?.weekly_hours ? String(profile.weekly_hours) : '',
+      targetTimeline: profile?.target_timeline || '',
+      learningPreferences: profile?.learning_preferences || [],
     };
   });
 
   const [customLanguage, setCustomLanguage] = useState('');
+  const [customTech, setCustomTech] = useState('');
   const [customSkillName, setCustomSkillName] = useState('');
   const [customSkillLevel, setCustomSkillLevel] = useState<Exclude<SkillLevel, 'none'>>('beginner');
+  const [showRoleBenchmarks, setShowRoleBenchmarks] = useState(false);
   const [saving, setSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
 
@@ -121,7 +144,7 @@ export function OnboardingAssessmentPage() {
   };
 
   const toggleArrayItem = (
-    key: 'programmingLanguages' | 'learningPreferences',
+    key: 'programmingLanguages' | 'targetTechStack' | 'learningPreferences',
     item: string
   ) => {
     const current = draft[key];
@@ -138,6 +161,15 @@ export function OnboardingAssessmentPage() {
       updateField('programmingLanguages', [...draft.programmingLanguages, trimmed]);
     }
     setCustomLanguage('');
+  };
+
+  const addCustomTech = () => {
+    const trimmed = customTech.trim();
+    if (!trimmed) return;
+    if (!draft.targetTechStack.includes(trimmed)) {
+      updateField('targetTechStack', [...draft.targetTechStack, trimmed]);
+    }
+    setCustomTech('');
   };
 
   const upsertDraftSkill = (skillName: string, category: string, level: SkillLevel) => {
@@ -241,6 +273,7 @@ export function OnboardingAssessmentPage() {
       customTargetRole: isCustomRole ? draft.customTargetRole : null,
       experienceLevel: draft.experienceLevel,
       programmingLanguages: draft.programmingLanguages,
+      targetTechStack: draft.targetTechStack,
       weeklyHours: Number(draft.weeklyHours),
       targetTimeline: draft.targetTimeline,
       learningPreferences: draft.learningPreferences,
@@ -312,6 +345,7 @@ export function OnboardingAssessmentPage() {
                   onChange={(e) => updateField('educationLevel', e.target.value)}
                   className="flex h-10 w-full rounded-lg border border-[#E8EAF0] bg-white px-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
                 >
+                  <option value="">Select education level...</option>
                   {EDUCATION_LEVELS.map((lvl) => (
                     <option key={lvl} value={lvl}>
                       {lvl}
@@ -328,6 +362,7 @@ export function OnboardingAssessmentPage() {
                   onChange={(e) => updateField('academicYear', e.target.value)}
                   className="flex h-10 w-full rounded-lg border border-[#E8EAF0] bg-white px-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
                 >
+                  <option value="">Select academic year...</option>
                   {ACADEMIC_YEARS.map((yr) => (
                     <option key={yr} value={yr}>
                       {yr}
@@ -499,43 +534,108 @@ export function OnboardingAssessmentPage() {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <Label>Target Tech Stack to Master</Label>
+              <p className="text-xs text-[#71717A]">
+                Choose or add the exact frameworks, databases, and tools you want your roadmap,
+                assessments, and projects tailored to.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  ...COMMON_TECH_STACK,
+                  ...draft.targetTechStack.filter((t) => !COMMON_TECH_STACK.includes(t)),
+                ].map((tech) => {
+                  const active = draft.targetTechStack.includes(tech);
+                  return (
+                    <button
+                      key={tech}
+                      type="button"
+                      onClick={() => toggleArrayItem('targetTechStack', tech)}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        active
+                          ? 'border-[#635BFF] bg-[#635BFF] text-white'
+                          : 'border-[#E8EAF0] bg-white text-[#71717A] hover:text-[#18181B]'
+                      }`}
+                    >
+                      {tech}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <Input
+                  value={customTech}
+                  onChange={(e) => setCustomTech(e.target.value)}
+                  placeholder="Add any technology (e.g., Rust, Terraform, GraphQL, Laravel)"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCustomTech();
+                    }
+                  }}
+                />
+                <Button type="button" variant="secondary" onClick={addCustomTech}>
+                  <Plus className="h-4 w-4" /> Add
+                </Button>
+              </div>
+            </div>
+
             {selectedRoleDef && (
-              <div className="space-y-2">
-                <Label>Role Competencies ({selectedRoleDef.title})</Label>
-                <div className="space-y-2">
-                  {selectedRoleDef.competencies.map((comp) => {
-                    const current =
-                      draft.skills.find(
-                        (s) => s.skillName.toLowerCase() === comp.skillName.toLowerCase()
-                      )?.level ?? 'none';
-                    return (
-                      <div
-                        key={comp.skillName}
-                        className="flex flex-col justify-between gap-2 rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] p-3 sm:flex-row sm:items-center"
-                      >
-                        <span className="text-sm font-medium text-[#18181B]">
-                          {comp.skillName}
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {(['none', ...SKILL_LEVELS] as SkillLevel[]).map((lvl) => (
-                            <button
-                              key={lvl}
-                              type="button"
-                              onClick={() => upsertDraftSkill(comp.skillName, comp.category, lvl)}
-                              className={`rounded-md border px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
-                                current === lvl
-                                  ? 'border-[#635BFF] bg-[#635BFF] text-white'
-                                  : 'border-[#E8EAF0] bg-white text-[#71717A] hover:text-[#18181B]'
-                              }`}
-                            >
-                              {lvl}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
+              <div className="space-y-2 rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <Label>Optional Role Benchmarks ({selectedRoleDef.title})</Label>
+                    <p className="text-xs text-[#71717A]">
+                      Rate only if relevant to your chosen stack—otherwise skip and use your own
+                      stack above.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setShowRoleBenchmarks((v) => !v)}
+                  >
+                    {showRoleBenchmarks ? 'Hide' : 'Rate Benchmarks'}
+                  </Button>
                 </div>
+
+                {showRoleBenchmarks && (
+                  <div className="space-y-2 pt-2">
+                    {selectedRoleDef.competencies.map((comp) => {
+                      const current =
+                        draft.skills.find(
+                          (s) => s.skillName.toLowerCase() === comp.skillName.toLowerCase()
+                        )?.level ?? 'none';
+                      return (
+                        <div
+                          key={comp.skillName}
+                          className="flex flex-col justify-between gap-2 rounded-lg border border-[#E8EAF0] bg-white p-3 sm:flex-row sm:items-center"
+                        >
+                          <span className="text-sm font-medium text-[#18181B]">
+                            {comp.skillName}
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {(['none', ...SKILL_LEVELS] as SkillLevel[]).map((lvl) => (
+                              <button
+                                key={lvl}
+                                type="button"
+                                onClick={() => upsertDraftSkill(comp.skillName, comp.category, lvl)}
+                                className={`rounded-md border px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
+                                  current === lvl
+                                    ? 'border-[#635BFF] bg-[#635BFF] text-white'
+                                    : 'border-[#E8EAF0] bg-white text-[#71717A] hover:text-[#18181B]'
+                                }`}
+                              >
+                                {lvl}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 

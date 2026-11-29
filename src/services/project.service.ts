@@ -168,13 +168,14 @@ export async function generateProjectRecommendations(
     });
 
     const aiRes = await generateStructuredAI<GeneratedProjectsPayload>({
-      systemInstruction: `You are a Principal Engineering Mentor designing portfolio projects for "${roleDef.title}". Recommend 3 to 5 progressive portfolio projects (starter, intermediate, capstone) whose "targetSkills" directly close the candidate's prioritizedSkillGaps and match requiredCompetencies. Include a concise architectureOverview (components, data flow, key trade-offs) and 4-6 ordered implementationSteps. NEVER recommend generic CRUD, weather, or basic chatbot apps. NEVER invent GitHub URLs.`,
+      systemInstruction: `You are a Principal Engineering Mentor designing portfolio projects for "${profile?.custom_target_role || roleDef.title}". Recommend 3 to 5 progressive portfolio projects (starter, intermediate, capstone) whose "techStack" and "targetSkills" strictly match the candidate's targetTechStack, programmingLanguages, and prioritizedSkillGaps—never default to unrelated frameworks unless selected. Include a concise architectureOverview (components, data flow, key trade-offs) and 4-6 ordered implementationSteps. NEVER recommend generic CRUD, weather, or basic chatbot apps. NEVER invent GitHub URLs.`,
       prompt: JSON.stringify({
         targetRoleSlug,
-        roleTitle: roleDef.title,
+        roleTitle: profile?.custom_target_role || roleDef.title,
         roleSummary: roleDef.summary,
         experienceLevel: profile?.experience_level ?? 'student',
         programmingLanguages: profile?.programming_languages ?? [],
+        targetTechStack: profile?.target_tech_stack ?? [],
         requiredCompetencies: roleDef.competencies.map((c) => ({
           skillName: c.skillName,
           category: c.category,

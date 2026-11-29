@@ -171,7 +171,8 @@ export async function generateAssessment(
 Generate exactly ${targetCount} high-signal, non-trivial technical questions strictly aligned with the role's requiredCompetencies and prioritizedSkillGaps.
 
 Question quality rules:
-1. Every question's "skillName" MUST match one of the role's requiredCompetencies (or focusSkills if provided). Prioritize "critical" and "moderate" skill gaps and "self_reported" skills that need verification.
+1. If the candidate specifies targetTechStack or programmingLanguages or customTargetRole, anchor your questions, code snippets, and skillName values strictly to THEIR chosen tech stack and role—never default to unrelated frameworks (e.g., React/Node) unless they selected them.
+2. Otherwise, align question "skillName" with the role's requiredCompetencies (or focusSkills if provided), prioritizing "critical" and "moderate" skill gaps and "self_reported" skills that need verification.
 2. Avoid generic textbook trivia. Test real-world engineering judgment for ${roleDef.title}: debugging, time/space complexity, concurrency/async pitfalls, database indexing/queries, API/security edge cases, and system architecture trade-offs.
 3. Include a balanced mix of "multiple_choice", "conceptual", "short_answer", and "scenario" questions.
 4. For at least 3 questions, include a realistic, self-contained "codeSnippet" (plain code without markdown fences) asking the candidate to spot a bug, predict output, optimize complexity, or fix a race condition/query.
@@ -180,13 +181,14 @@ Question quality rules:
 7. Respect difficultyTarget ("${difficultyTarget}"): if "adaptive", calibrate across beginner, intermediate, and advanced based on existingSkills and experienceLevel; otherwise weight heavily toward "${difficultyTarget}".`,
       prompt: JSON.stringify({
         targetRoleSlug,
-        roleTitle: roleDef.title,
+        roleTitle: profile?.custom_target_role || roleDef.title,
         roleSummary: roleDef.summary,
         mode,
         targetCount,
         difficultyTarget,
         experienceLevel: profile?.experience_level ?? 'student',
         programmingLanguages: profile?.programming_languages ?? [],
+        targetTechStack: profile?.target_tech_stack ?? [],
         requiredCompetencies: roleDef.competencies.map((c) => ({
           skillName: c.skillName,
           category: c.category,

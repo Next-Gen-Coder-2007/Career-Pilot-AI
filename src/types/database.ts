@@ -43,6 +43,7 @@ export interface ProfileRow {
   weekly_hours: number;
   target_timeline: string | null;
   programming_languages: string[];
+  target_tech_stack?: string[];
   learning_preferences: string[];
   interests: string[];
   readiness_score: number;
