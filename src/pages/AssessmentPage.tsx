@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardCheck, Flag, Loader2, Maximize2, RotateCcw } from 'lucide-react';
 import { notify } from '@/lib/feedback';
@@ -334,9 +335,11 @@ export function AssessmentPage() {
         />
       )}
 
-      {(phase === 'running' || phase === 'review') && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#F8F9FC] px-4 py-6 sm:px-8">
-          <div className="mx-auto max-w-5xl space-y-5">
+      {(phase === 'running' || phase === 'review') &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#FAFAFF] px-4 py-6 sm:px-8">
+            <div className="mx-auto max-w-5xl space-y-5">
             {supportsFullscreen && !isBrowserFullscreen ? (
               <Card className="mx-auto mt-16 max-w-lg border-[#635BFF]/30">
                 <CardHeader>
@@ -452,9 +455,10 @@ export function AssessmentPage() {
                 )}
               </>
             )}
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
 
       {phase === 'results' && results && (
         <AssessmentResults
