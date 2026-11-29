@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardCheck, Flag, Loader2, Maximize2, RotateCcw } from 'lucide-react';
 import { notify } from '@/lib/feedback';
@@ -116,6 +116,10 @@ export function AssessmentPage() {
           restored[a.questionId] = a.selectedOption ?? a.shortAnswer ?? '';
         }
         setAnswers(restored);
+        const maxIdx = Math.max(0, res.data.inProgress.questions.length - 1);
+        setCurrentIndex(Math.min(maxIdx, res.data.inProgress.currentIndex ?? 0));
+        setElapsedSeconds(res.data.inProgress.elapsedSeconds ?? 0);
+        setFlaggedIds(new Set(res.data.inProgress.flaggedIds ?? []));
       }
       if (res.data?.latestCompleted) {
         setResults(res.data.latestCompleted);
@@ -146,42 +150,63 @@ export function AssessmentPage() {
         : { questionId: q.id, shortAnswer: val };
     });
 
+  const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
+
   const handleStartNew = async (overrideFocus?: string[], overrideMode?: AssessmentMode) => {
+    if (busy) return;
     setBusy(true);
-    const res = await generateAssessment(
-      role.slug,
-      overrideFocus ?? (focusSkills.length > 0 ? focusSkills : undefined),
-      {
-        mode: overrideMode ?? mode,
-        difficultyTarget,
+    try {
+      const res = await generateAssessment(
+        role.slug,
+        overrideFocus ?? (focusSkills.length > 0 ? focusSkills : undefined),
+        {
+          mode: overrideMode ?? mode,
+          difficultyTarget,
+        }
+      );
+
+      if (!res.success || !res.data?.questions) {
+        notify.error(res.error?.message ?? 'Unable to generate assessment.');
+        return;
       }
-    );
-    setBusy(false);
 
-    if (!res.success || !res.data?.questions) {
-      notify.error(res.error?.message ?? 'Unable to generate assessment.');
-      return;
+      setAssessmentId(res.data.assessmentId);
+      setQuestions(res.data.questions);
+      setAnswers({});
+      setFlaggedIds(new Set());
+      setCurrentIndex(0);
+      setElapsedSeconds(0);
+      setPhase('running');
+      void enterFullscreen();
+      notify.success('Personalized technical assessment ready');
+    } catch {
+      notify.error('Unable to generate assessment. Please retry.');
+    } finally {
+      setBusy(false);
     }
-
-    setAssessmentId(res.data.assessmentId);
-    setQuestions(res.data.questions);
-    setAnswers({});
-    setFlaggedIds(new Set());
-    setCurrentIndex(0);
-    setElapsedSeconds(0);
-    setPhase('running');
-    void enterFullscreen();
-    notify.success('Personalized technical assessment ready');
   };
 
-  const persistProgress = async () => {
-    if (!assessmentId || !user) return;
-    await saveAssessmentProgress(assessmentId, user.uid, toAnswerArray());
+  const persistProgress = (overrideIdx?: number, overrideFlagged?: Set<string>) => {
+    if (!assessmentId || !user) return Promise.resolve();
+    const snapshotAnswers = toAnswerArray();
+    const snapshotMeta = {
+      currentIndex: overrideIdx ?? currentIndex,
+      elapsedSeconds,
+      flaggedIds: Array.from(overrideFlagged ?? flaggedIds),
+    };
+    const next = persistQueueRef.current.then(async () => {
+      const res = await saveAssessmentProgress(assessmentId, user.uid, snapshotAnswers, snapshotMeta);
+      if (!res.success && res.error) {
+        notify.error('Could not sync your latest answer. Check your connection.');
+      }
+    });
+    persistQueueRef.current = next.catch(() => undefined);
+    return next;
   };
 
   const handleNavigateQuestion = async (nextIdx: number) => {
     setCurrentIndex(nextIdx);
-    void persistProgress();
+    void persistProgress(nextIdx);
   };
 
   const handleGoToReview = async () => {
@@ -190,10 +215,16 @@ export function AssessmentPage() {
   };
 
   const handleSaveAndExit = async () => {
-    await persistProgress();
-    await exitFullscreen();
-    notify.success('Progress saved. You can resume anytime.');
-    setPhase('intro');
+    if (busy) return;
+    setBusy(true);
+    try {
+      await persistProgress();
+      await exitFullscreen();
+      notify.success('Progress saved. You can resume anytime.');
+      setPhase('intro');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleToggleFlag = (questionId: string) => {
@@ -201,6 +232,7 @@ export function AssessmentPage() {
       const next = new Set(prev);
       if (next.has(questionId)) next.delete(questionId);
       else next.add(questionId);
+      void persistProgress(undefined, next);
       return next;
     });
   };
@@ -212,22 +244,34 @@ export function AssessmentPage() {
   };
 
   const handleSubmitForGrading = async () => {
-    if (!assessmentId) return;
+    if (!assessmentId || busy) return;
     setBusy(true);
-    const res = await gradeAssessment(assessmentId, toAnswerArray());
-    setBusy(false);
+    try {
+      await persistQueueRef.current;
+      const res = await gradeAssessment(assessmentId, toAnswerArray());
 
-    if (!res.success || !res.data) {
-      notify.error(res.error?.message ?? 'Failed to evaluate assessment.');
-      return;
+      if (!res.success || !res.data) {
+        notify.error(res.error?.message ?? 'Failed to evaluate assessment.');
+        return;
+      }
+
+      setResults(res.data);
+      setAssessmentId(null);
+      if (user) {
+        const refreshed = await fetchUserAssessments(user.uid);
+        if (refreshed.success && refreshed.data) {
+          setHistory(refreshed.data.history);
+        }
+      }
+      await refreshProfile();
+      await exitFullscreen();
+      setPhase('results');
+      notify.success('Assessment evaluated and saved');
+    } catch {
+      notify.error('Failed to evaluate assessment. Your answers are preserved—please retry.');
+    } finally {
+      setBusy(false);
     }
-
-    setResults(res.data);
-    setAssessmentId(null);
-    await refreshProfile();
-    await exitFullscreen();
-    setPhase('results');
-    notify.success('Assessment evaluated and saved');
   };
 
   if (phase === 'loading') {

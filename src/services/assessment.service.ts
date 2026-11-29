@@ -256,16 +256,26 @@ Question quality rules:
   }
 }
 
+export interface AssessmentProgressMeta {
+  currentIndex?: number;
+  elapsedSeconds?: number;
+  flaggedIds?: string[];
+}
+
 export async function saveAssessmentProgress(
   assessmentId: string,
   userId: string,
-  answers: AssessmentAnswerInput[]
+  answers: AssessmentAnswerInput[],
+  meta?: AssessmentProgressMeta
 ): Promise<ApiResponse<null>> {
   if (!isFirebaseConfigured) return { success: true, data: null, error: null };
 
   try {
     await updateDoc(doc(db, 'users', userId, 'assessments', assessmentId), {
       answers,
+      ...(meta?.currentIndex !== undefined ? { currentIndex: meta.currentIndex } : {}),
+      ...(meta?.elapsedSeconds !== undefined ? { elapsedSeconds: meta.elapsedSeconds } : {}),
+      ...(meta?.flaggedIds !== undefined ? { flaggedIds: meta.flaggedIds } : {}),
     });
     return { success: true, data: null, error: null };
   } catch (err) {
@@ -469,6 +479,9 @@ export async function fetchUserAssessments(userId: string): Promise<
       mode?: AssessmentMode;
       questions: AssessmentQuestion[];
       answers: AssessmentAnswerInput[];
+      currentIndex?: number;
+      elapsedSeconds?: number;
+      flaggedIds?: string[];
     } | null;
     latestCompleted: EvaluateAssessmentResponse | null;
     history: AssessmentHistoryItem[];
@@ -490,7 +503,16 @@ export async function fetchUserAssessments(userId: string): Promise<
     );
     const snap = await getDocs(q);
     const rows = snap.docs.map(
-      (d) => ({ ...(d.data() as AssessmentDoc & { mode?: AssessmentMode }), id: d.id })
+      (d) =>
+        ({
+          ...(d.data() as AssessmentDoc & {
+            mode?: AssessmentMode;
+            currentIndex?: number;
+            elapsedSeconds?: number;
+            flaggedIds?: string[];
+          }),
+          id: d.id,
+        })
     );
 
     const inProgressRow = rows.find((r) => r.status === 'in_progress') ?? null;
@@ -506,6 +528,9 @@ export async function fetchUserAssessments(userId: string): Promise<
               mode: inProgressRow.mode,
               questions: inProgressRow.questions.map(toPublicQuestion),
               answers: inProgressRow.answers ?? [],
+              currentIndex: inProgressRow.currentIndex ?? 0,
+              elapsedSeconds: inProgressRow.elapsedSeconds ?? 0,
+              flaggedIds: inProgressRow.flaggedIds ?? [],
             }
           : null,
         latestCompleted: completedRow

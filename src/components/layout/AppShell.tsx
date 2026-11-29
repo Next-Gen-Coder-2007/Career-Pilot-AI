@@ -10,6 +10,7 @@ import {
   LogOut,
   Map,
   Menu,
+  MessageSquareCode,
   Settings,
   Target,
   X,
@@ -17,6 +18,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { AmbientOrbBackground } from '@/components/ui/motion-primitives';
 import { useAuth } from '@/hooks/useAuth';
 import { notify } from '@/lib/feedback';
 
@@ -33,6 +35,7 @@ const navItems: NavItem[] = [
   { to: '/skill-gaps', label: 'Skill Gap Analysis', icon: BrainCircuit },
   { to: '/roadmap', label: 'My Roadmap', icon: Map },
   { to: '/projects', label: 'Projects', icon: FolderGit2 },
+  { to: '/interview', label: 'Interview Prep', icon: MessageSquareCode },
   { to: '/progress', label: 'Progress', icon: Activity },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -91,7 +94,7 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
               <motion.span
                 layoutId="sidebar-active-pill"
                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                className="absolute inset-0 rounded-lg bg-[#635BFF]/[0.08]"
+                className="absolute inset-0 rounded-lg border border-[#635BFF]/20 bg-gradient-to-r from-[#635BFF]/[0.11] to-[#8B5CF6]/[0.08]"
               />
             )}
             <Icon className="relative z-10 h-[18px] w-[18px] shrink-0" strokeWidth={1.75} />
@@ -103,34 +106,43 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
   );
 
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-[#F8F9FC] text-[#18181B]">
+    <div className="relative flex h-[100dvh] overflow-hidden bg-[#FAFAFF] text-[#15162B]">
+      <AmbientOrbBackground />
       {/* Desktop Sidebar — fixed full height */}
-      <aside className="hidden h-full w-60 shrink-0 flex-col border-r border-[#E8EAF0] bg-white lg:flex">
-        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-[#E8EAF0] px-5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#635BFF] text-white">
+      <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-[#E6E8F2] bg-white/90 backdrop-blur-md lg:flex">
+        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-[#E6E8F2] px-5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#635BFF] to-[#8B5CF6] text-white shadow-[0_4px_12px_-2px_rgba(99,91,255,0.45)]">
             <Compass className="h-4 w-4" strokeWidth={2} />
           </div>
-          <span className="text-[15px] font-semibold tracking-tight text-[#18181B]">
-            CareerPilot AI
+          <span className="text-[15px] font-semibold tracking-tight text-[#15162B]">
+            CareerPilot <span className="text-gradient-brand">AI</span>
           </span>
         </div>
 
         <div className="flex-1 overflow-y-auto">{renderNavLinks()}</div>
 
-        <div className="border-t border-[#E8EAF0] p-4">
-          <div className="rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] p-3">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
+        <div className="border-t border-[#E6E8F2] p-4">
+          <div className="rounded-xl border border-[#635BFF]/20 bg-gradient-to-br from-[#F1EEFF] to-white p-3.5 shadow-sm">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#635BFF]">
               Target Role
             </p>
-            <p className="mt-1 truncate text-[13px] font-semibold text-[#18181B]">
+            <p className="mt-1 truncate text-[13px] font-semibold text-[#15162B]">
               {roleLabel}
             </p>
-            <div className="mt-2 flex items-center justify-between text-xs text-[#71717A]">
+            <div className="mt-2.5 flex items-center justify-between text-xs text-[#646881]">
               <span>Readiness</span>
               <span className="tabular-nums font-semibold text-[#635BFF]">
                 {onboardingComplete ? `${readinessScore}%` : 'Pending'}
               </span>
             </div>
+            {onboardingComplete && (
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/90">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#635BFF] via-[#8B5CF6] to-[#22D3EE] transition-all duration-500"
+                  style={{ width: `${Math.min(100, Math.max(0, readinessScore))}%` }}
+                />
+              </div>
+            )}
           </div>
         </div>
       </aside>
@@ -182,7 +194,7 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
 
       {/* Main Content — fixed topbar + independently scrollable center */}
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#E8EAF0] bg-white px-4 sm:px-6">
+        <header className="z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#E6E8F2] bg-white/85 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"

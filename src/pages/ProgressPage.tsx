@@ -36,9 +36,14 @@ export function ProgressPage() {
   const load = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const res = await fetchDashboardSnapshot(user.uid, role.slug);
-    setLoading(false);
-    if (res.success) setSnapshot(res.data);
+    try {
+      const res = await fetchDashboardSnapshot(user.uid, role.slug);
+      if (res.success) setSnapshot(res.data);
+    } catch {
+      notify.error('Failed to load learning progress.');
+    } finally {
+      setLoading(false);
+    }
   }, [user, role.slug]);
 
   useEffect(() => {
@@ -47,23 +52,28 @@ export function ProgressPage() {
 
   const handleLog = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || logging) return;
     const parsed = Number(hoursInput);
     if (Number.isNaN(parsed) || parsed <= 0 || parsed > 24) {
       notify.error('Enter study hours between 0.5 and 24.');
       return;
     }
     setLogging(true);
-    const res = await logStudyHours(user.uid, parsed, activityType, logNote);
-    setLogging(false);
-    if (!res.success && res.error) {
-      notify.error(res.error.message);
-      return;
+    try {
+      const res = await logStudyHours(user.uid, parsed, activityType, logNote);
+      if (!res.success && res.error) {
+        notify.error(res.error.message);
+        return;
+      }
+      setLogDialogOpen(false);
+      setLogNote('');
+      notify.success(`Logged ${parsed} hrs`);
+      await load();
+    } catch {
+      notify.error('Unable to log study hours. Please retry.');
+    } finally {
+      setLogging(false);
     }
-    setLogDialogOpen(false);
-    setLogNote('');
-    notify.success(`Logged ${parsed} hrs`);
-    await load();
   };
 
   if (loading) {

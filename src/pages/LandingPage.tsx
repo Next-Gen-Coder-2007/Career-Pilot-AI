@@ -70,6 +70,25 @@ const HERO_PREVIEW_ROLES = [
   },
 ];
 
+const FAQ_ITEMS = [
+  {
+    q: 'How is CareerPilot AI different from generic tutorial playlists?',
+    a: 'Instead of giving everyone the same static checklist, CareerPilot benchmarks your chosen target role and exact tech stack, tests your practical debugging and architecture skills, and builds a week-by-week roadmap calibrated to your weekly hours.',
+  },
+  {
+    q: 'Can I master a custom tech stack like FastAPI, Angular, Spring Boot, or PyTorch?',
+    a: 'Yes. During onboarding you specify your exact programming languages, target frameworks, and custom role. Every generated assessment, roadmap milestone, and portfolio build adapts strictly to your chosen stack.',
+  },
+  {
+    q: 'How does the fullscreen assessment prevent inflated readiness scores?',
+    a: 'Assessments run in a distraction-free fullscreen workspace with pacing timers, code-snippet debugging, and scenario questions. Unanswered items are scored 0 and separated from incorrect attempts.',
+  },
+  {
+    q: 'Is my data private and persisted across sessions?',
+    a: 'Yes. All assessments, roadmaps, portfolio checklists, and study logs are stored under your authenticated Firebase account with per-user Firestore security rules.',
+  },
+];
+
 const PROBLEMS = [
   {
     num: '01',
@@ -136,6 +155,7 @@ export function LandingPage() {
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [activeHeroIdx, setActiveHeroIdx] = useState(0);
   const [selectedRoleSlug, setSelectedRoleSlug] = useState(FEATURED_ROLES[0].slug);
 
@@ -270,7 +290,9 @@ export function LandingPage() {
 
       <main>
         {/* SECTION 2 — SPLIT HERO WITH INTERACTIVE PRODUCT VISUALIZATION */}
-        <section className="bg-ambient-grid border-b border-[#E8EAF0]">
+        <section className="bg-ambient-grid relative overflow-hidden border-b border-[#E6E8F2]">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#635BFF]/15 blur-[100px]" />
+          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-80 w-80 rounded-full bg-[#22D3EE]/12 blur-[110px]" />
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
@@ -278,24 +300,27 @@ export function LandingPage() {
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6"
             >
-              <Badge variant="primary">AI-Powered Career Intelligence</Badge>
-              <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#18181B] sm:text-[44px] sm:leading-[1.12]">
-                Your Career Doesn&apos;t Need Guesswork.
+              <Badge variant="primary" className="border-[#635BFF]/25 bg-[#F1EEFF] text-[#635BFF]">
+                AI-Powered Career Intelligence
+              </Badge>
+              <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#15162B] sm:text-[46px] sm:leading-[1.1]">
+                Your Career Doesn&apos;t Need{' '}
+                <span className="text-gradient-brand">Guesswork.</span>
               </h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#71717A]">
-                Discover where you stand, understand what you&apos;re missing, and follow an
-                AI-powered learning journey built around the career you want.
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#646881]">
+                Discover where you stand, pinpoint your exact skill gaps, and follow an
+                AI-powered learning journey calibrated to the tech stack and role you want to master.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link to={user ? '/dashboard' : '/register'}>
                   <Button size="lg">
-                    Start Your Journey <ArrowRight className="h-4 w-4" />
+                    Get Started <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
                 <a href="#how-it-works">
                   <Button variant="secondary" size="lg">
-                    Explore How It Works
+                    Explore Platform
                   </Button>
                 </a>
               </div>
@@ -845,29 +870,87 @@ export function LandingPage() {
           </div>
         </motion.section>
 
+        {/* SECTION 9.5 — FREQUENTLY ASKED QUESTIONS */}
+        <motion.section
+          {...REVEAL_PROPS}
+          className="mx-auto max-w-4xl px-4 py-14 sm:px-6"
+        >
+          <div className="text-center">
+            <Badge variant="default">FAQ</Badge>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[#15162B] sm:text-3xl">
+              Built for Real Engineering Growth
+            </h2>
+          </div>
+          <div className="mt-8 space-y-3">
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div
+                  key={item.q}
+                  className="overflow-hidden rounded-2xl border border-[#E6E8F2] bg-white transition-colors hover:border-[#635BFF]/30"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#15162B]"
+                  >
+                    <span>{item.q}</span>
+                    <span className="text-xs font-bold text-[#635BFF]">
+                      {isOpen ? '−' : '+'}
+                    </span>
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="overflow-hidden"
+                      >
+                        <p className="border-t border-[#E6E8F2] px-5 py-3.5 text-sm leading-relaxed text-[#646881]">
+                          {item.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </motion.section>
+
         {/* SECTION 10 — FINAL CALL TO ACTION */}
         <motion.section
           {...REVEAL_PROPS}
-          className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 sm:py-20"
+          className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16"
         >
-          <h2 className="text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
-            Your next career milestone starts here.
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-[#71717A]">
-            Stop guessing what to learn next. Build a career journey backed by your skills, goals,
-            and progress.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <Link to={user ? '/dashboard' : '/register'}>
-              <Button size="lg">
-                Get Started <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-            <Link to="/login">
-              <Button variant="secondary" size="lg">
-                Sign In
-              </Button>
-            </Link>
+          <div className="bg-grain-subtle relative overflow-hidden rounded-3xl bg-[#15162B] px-6 py-14 text-center text-white shadow-[0_24px_60px_-20px_rgba(21,22,43,0.55)] sm:px-12">
+            <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-[#635BFF]/30 blur-[90px]" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-20 h-64 w-64 rounded-full bg-[#22D3EE]/25 blur-[90px]" />
+            <h2 className="relative text-2xl font-semibold tracking-tight sm:text-3xl">
+              Your next career milestone starts here.
+            </h2>
+            <p className="relative mx-auto mt-3 max-w-xl text-sm text-[#CBD5E1]">
+              Stop guessing what to learn next. Build a career journey backed by your skills,
+              chosen tech stack, and verified progress.
+            </p>
+            <div className="relative mt-7 flex flex-wrap items-center justify-center gap-3">
+              <Link to={user ? '/dashboard' : '/register'}>
+                <Button size="lg">
+                  Get Started <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <Link to="/login">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className="border-white/20 bg-white/10 text-white hover:bg-white/20"
+                >
+                  Sign In
+                </Button>
+              </Link>
+            </div>
           </div>
         </motion.section>
       </main>

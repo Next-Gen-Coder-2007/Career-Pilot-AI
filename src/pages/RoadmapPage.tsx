@@ -55,8 +55,7 @@ export function RoadmapPage() {
       }
       if (res.data) {
         setRoadmapId(res.data.roadmapId);
-        setRoadmapId(res.data.roadmapId);
-    setMilestones(res.data.milestones);
+        setMilestones(res.data.milestones);
         setTotalWeeks(res.data.totalEstimatedWeeks);
         const firstActive =
           res.data.milestones.find((m) => m.status !== 'completed') ??
@@ -77,22 +76,28 @@ export function RoadmapPage() {
   }, [user, role.slug]);
 
   const handleGenerate = async (forceRegenerate = false) => {
+    if (generating) return;
     setGenerating(true);
-    const res = await generatePersonalizedRoadmap(role.slug, weeklyHours, forceRegenerate);
-    setGenerating(false);
+    try {
+      const res = await generatePersonalizedRoadmap(role.slug, weeklyHours, forceRegenerate);
 
-    if (!res.success || !res.data) {
-      notify.error(res.error?.message ?? 'Unable to generate roadmap.');
-      return;
-    }
+      if (!res.success || !res.data) {
+        notify.error(res.error?.message ?? 'Unable to generate roadmap.');
+        return;
+      }
 
-    setRoadmapId(res.data.roadmapId);
-    setMilestones(res.data.milestones);
-    setTotalWeeks(res.data.totalEstimatedWeeks);
-    if (res.data.milestones[0]) {
-      setExpandedIds({ [res.data.milestones[0].id]: true });
+      setRoadmapId(res.data.roadmapId);
+      setMilestones(res.data.milestones);
+      setTotalWeeks(res.data.totalEstimatedWeeks);
+      if (res.data.milestones[0]) {
+        setExpandedIds({ [res.data.milestones[0].id]: true });
+      }
+      notify.success(forceRegenerate ? 'Roadmap regenerated for your goals' : 'Personalized roadmap ready');
+    } catch {
+      notify.error('Unable to generate roadmap. Please retry.');
+    } finally {
+      setGenerating(false);
     }
-    notify.success(forceRegenerate ? 'Roadmap regenerated for your goals' : 'Personalized roadmap ready');
   };
 
   const toggleExpand = (id: string) => {

@@ -133,3 +133,64 @@ export function ParallaxLayer({
     </div>
   );
 }
+
+export function GradientText({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <span className={cn('text-gradient-brand', className)}>{children}</span>;
+}
+
+export function SectionReveal({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.16 }}
+      transition={{ duration: 0.45, delay, ease: [0.16, 1, 0.3, 1] }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function PageTransition({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function AmbientOrbBackground() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div className="absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full bg-[#635BFF]/[0.09] blur-[110px]" />
+      <div className="absolute -right-24 top-1/4 h-[380px] w-[380px] rounded-full bg-[#22D3EE]/[0.08] blur-[110px]" />
+      <div className="absolute bottom-0 left-1/3 h-[340px] w-[340px] rounded-full bg-[#8B5CF6]/[0.07] blur-[110px]" />
+    </div>
+  );
+}

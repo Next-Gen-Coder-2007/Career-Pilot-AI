@@ -53,13 +53,18 @@ export function DashboardPage() {
   const loadSnapshot = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const res = await fetchDashboardSnapshot(user.uid, role.slug);
-    setLoading(false);
-    if (!res.success && res.error) {
-      notify.error(res.error.message);
-      return;
+    try {
+      const res = await fetchDashboardSnapshot(user.uid, role.slug);
+      if (!res.success && res.error) {
+        notify.error(res.error.message);
+        return;
+      }
+      setSnapshot(res.data);
+    } catch {
+      notify.error('Failed to load dashboard overview.');
+    } finally {
+      setLoading(false);
     }
-    setSnapshot(res.data);
   }, [user, role.slug]);
 
   useEffect(() => {
@@ -68,25 +73,30 @@ export function DashboardPage() {
 
   const handleLogStudy = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || logging) return;
     const parsed = Number(hoursInput);
     if (Number.isNaN(parsed) || parsed <= 0 || parsed > 24) {
       notify.error('Enter study hours between 0.5 and 24.');
       return;
     }
     setLogging(true);
-    const res = await logStudyHours(user.uid, parsed, activityType, logNote);
-    setLogging(false);
+    try {
+      const res = await logStudyHours(user.uid, parsed, activityType, logNote);
 
-    if (!res.success && res.error) {
-      notify.error(res.error.message);
-      return;
+      if (!res.success && res.error) {
+        notify.error(res.error.message);
+        return;
+      }
+
+      setLogDialogOpen(false);
+      setLogNote('');
+      notify.success(`Logged ${parsed} hrs of ${activityType} study`);
+      await loadSnapshot();
+    } catch {
+      notify.error('Unable to log study hours. Please retry.');
+    } finally {
+      setLogging(false);
     }
-
-    setLogDialogOpen(false);
-    setLogNote('');
-    notify.success(`Logged ${parsed} hrs of ${activityType} study`);
-    await loadSnapshot();
   };
 
   if (loading) {
@@ -162,28 +172,74 @@ export function DashboardPage() {
     };
   })();
 
+  const targetRoleDisplay = profile?.custom_target_role || role.title;
+  const targetStack = profile?.target_tech_stack ?? [];
+  const firstName = (profile?.full_name || user?.displayName || '').trim().split(' ')[0] || 'there';
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[#18181B]">
-            Career Readiness Dashboard
-          </h2>
-          <p className="mt-1 text-sm text-[#71717A]">
-            Target: <span className="font-medium text-[#18181B]">{role.title}</span> ·{' '}
-            <span className="tabular-nums font-medium text-[#18181B]">{weeklyHours} hrs/week</span>{' '}
-            goal
-          </p>
-        </div>
+      {/* Editorial Hero Banner */}
+      <div className="bg-grain-subtle relative overflow-hidden rounded-2xl bg-[#15162B] p-6 text-white shadow-[0_18px_48px_-20px_rgba(21,22,43,0.55)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#635BFF]/30 blur-[80px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 left-1/3 h-48 w-48 rounded-full bg-[#22D3EE]/20 blur-[80px]"
+        />
+        <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className="border-white/15 bg-white/10 text-[#22D3EE]">
+                Career Command Center
+              </Badge>
+              <span className="tabular-nums text-xs text-[#CBD5E1]">
+                {weeklyHours} hrs/week goal
+              </span>
+            </div>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Welcome back, {firstName}.
+            </h2>
+            <p className="text-sm text-[#CBD5E1]">
+              Target Role: <span className="font-semibold text-white">{targetRoleDisplay}</span>
+            </p>
+            {targetStack.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[11px] font-medium text-[#94A3B8]">Target Stack:</span>
+                {targetStack.slice(0, 6).map((tech) => (
+                  <span
+                    key={tech}
+                    className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white"
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setLogDialogOpen(true)}>
-            <Plus className="h-4 w-4" /> Log Study Hours
-          </Button>
-          <Button size="sm" onClick={() => navigate('/assessment')}>
-            <Target className="h-4 w-4" /> Skill Assessment
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              size="sm"
+              variant="secondary"
+              className="border-white/20 bg-white/10 text-white hover:bg-white/20"
+              onClick={() => navigate('/interview')}
+            >
+              Mock Interview
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="border-white/20 bg-white/10 text-white hover:bg-white/20"
+              onClick={() => setLogDialogOpen(true)}
+            >
+              <Plus className="h-4 w-4" /> Log Study
+            </Button>
+            <Button size="sm" onClick={() => navigate('/assessment')}>
+              <Target className="h-4 w-4" /> Skill Assessment
+            </Button>
+          </div>
         </div>
       </div>
 

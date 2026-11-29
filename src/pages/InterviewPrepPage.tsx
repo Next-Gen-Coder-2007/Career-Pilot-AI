@@ -27,41 +27,52 @@ export function InterviewPrepPage() {
   const [evaluating, setEvaluating] = useState(false);
 
   const handleGenerate = async () => {
+    if (loading) return;
     setLoading(true);
-    const res = await generateInterviewQuestions(role.slug, focusArea);
-    setLoading(false);
+    try {
+      const res = await generateInterviewQuestions(role.slug, focusArea);
 
-    if (!res.success || !res.data?.questions) {
-      notify.error(res.error?.message ?? 'Unable to generate interview questions.');
-      return;
+      if (!res.success || !res.data?.questions) {
+        notify.error(res.error?.message ?? 'Unable to generate interview questions.');
+        return;
+      }
+
+      setSessionId(res.data.sessionId);
+      setQuestions(res.data.questions);
+      setActiveIndex(0);
+      setAnswer('');
+      setEvaluation(null);
+      notify.success('Interview session ready');
+    } catch {
+      notify.error('Unable to generate interview questions. Please retry.');
+    } finally {
+      setLoading(false);
     }
-
-    setSessionId(res.data.sessionId);
-    setQuestions(res.data.questions);
-    setActiveIndex(0);
-    setAnswer('');
-    setEvaluation(null);
-    notify.success('Interview session ready');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sessionId || !questions[activeIndex]) return;
+    if (!sessionId || !questions[activeIndex] || evaluating) return;
     if (answer.trim().length < 15) {
       notify.error('Please write at least 15 characters for a thorough evaluation.');
       return;
     }
     setEvaluating(true);
-    const res = await evaluateInterviewAnswer(sessionId, questions[activeIndex].id, answer);
-    setEvaluating(false);
+    try {
+      const res = await evaluateInterviewAnswer(sessionId, questions[activeIndex].id, answer);
 
-    if (!res.success || !res.data?.evaluation) {
-      notify.error(res.error?.message ?? 'Unable to evaluate response.');
-      return;
+      if (!res.success || !res.data?.evaluation) {
+        notify.error(res.error?.message ?? 'Unable to evaluate response.');
+        return;
+      }
+
+      setEvaluation(res.data.evaluation);
+      notify.success('Response evaluated');
+    } catch {
+      notify.error('Unable to evaluate response. Please retry.');
+    } finally {
+      setEvaluating(false);
     }
-
-    setEvaluation(res.data.evaluation);
-    notify.success('Response evaluated');
   };
 
   const activeQuestion = questions[activeIndex];
