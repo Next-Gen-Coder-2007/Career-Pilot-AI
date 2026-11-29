@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f8f9fc;
+  --bg-surface: #ffffff;
+  --primary: #635bff;
+  --primary-hover: #5145e5;
+  --text-primary: #18181b;
+  --text-secondary: #71717a;
+  --border-subtle: #e8eaf0;
+  --status-success: #16a34a;
+  --status-warning: #ea580c;
+  --status-error: #dc2626;
+}
+
+body {
+  font-family: 'Inter', 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
