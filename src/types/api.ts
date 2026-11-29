@@ -89,6 +89,14 @@ export type AssessmentQuestionType =
   | 'short_answer'
   | 'scenario';
 
+export type AssessmentMode = 'quick_sprint' | 'standard' | 'deep_dive';
+
+export type AssessmentDifficultyTarget =
+  | 'adaptive'
+  | 'beginner'
+  | 'intermediate'
+  | 'advanced';
+
 export type ProficiencyTier = 'Beginner' | 'Developing' | 'Intermediate' | 'Advanced';
 
 export interface AssessmentQuestion {
@@ -99,6 +107,9 @@ export interface AssessmentQuestion {
   type: AssessmentQuestionType;
   prompt: string;
   options?: string[];
+  codeSnippet?: string;
+  estimatedSeconds?: number;
+  hint?: string;
 }
 
 export interface AssessmentAnswerInput {
@@ -145,7 +156,9 @@ export interface AnalyzeCareerFitResponse {
 export interface EvaluateAssessmentResponse {
   assessmentId: string;
   status: 'in_progress' | 'completed';
+  mode?: AssessmentMode;
   questions?: AssessmentQuestion[];
+  answers?: AssessmentAnswerInput[];
   overallScore?: number;
   readinessScore?: number;
   proficiencyLevel?: ProficiencyTier;
@@ -155,6 +168,7 @@ export interface EvaluateAssessmentResponse {
   skillGaps?: SkillGapItem[];
   feedbackSummary?: string;
   questionEvaluations?: QuestionEvaluation[];
+  completedAt?: string;
 }
 
 // 3. generate-roadmap

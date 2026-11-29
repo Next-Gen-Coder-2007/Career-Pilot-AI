@@ -16,6 +16,8 @@ import { generateStructuredAI } from '@/lib/ai';
 import type {
   ApiResponse,
   AssessmentAnswerInput,
+  AssessmentDifficultyTarget,
+  AssessmentMode,
   AssessmentQuestion,
   EvaluateAssessmentResponse,
   ProficiencyTier,
@@ -46,7 +48,7 @@ interface GradePayload {
 function validateGeneratedQuestions(raw: unknown): GeneratedQuestionsPayload | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as { questions?: unknown };
-  if (!Array.isArray(obj.questions) || obj.questions.length < 6 || obj.questions.length > 12) {
+  if (!Array.isArray(obj.questions) || obj.questions.length < 5 || obj.questions.length > 14) {
     return null;
   }
   return obj as GeneratedQuestionsPayload;
@@ -77,9 +79,36 @@ function mapProficiencyToSkillLevel(
   return 'beginner';
 }
 
+export interface AssessmentGenerationConfig {
+  mode?: AssessmentMode;
+  difficultyTarget?: AssessmentDifficultyTarget;
+}
+
+function getTargetQuestionCount(mode: AssessmentMode): number {
+  if (mode === 'quick_sprint') return 6;
+  if (mode === 'deep_dive') return 12;
+  return 10;
+}
+
+function toPublicQuestion(q: StoredQuestion): AssessmentQuestion {
+  return {
+    id: q.id,
+    skillName: q.skillName,
+    skillCategory: q.skillCategory,
+    difficulty: q.difficulty,
+    type: q.type,
+    prompt: q.prompt,
+    options: q.options,
+    codeSnippet: q.codeSnippet,
+    estimatedSeconds: q.estimatedSeconds,
+    hint: q.hint,
+  };
+}
+
 export async function generateAssessment(
   targetRoleSlug: string,
-  focusSkills?: string[]
+  focusSkills?: string[],
+  config?: AssessmentGenerationConfig
 ): Promise<ApiResponse<EvaluateAssessmentResponse>> {
   const user = auth.currentUser;
   if (!isFirebaseConfigured || !user) {
@@ -89,6 +118,10 @@ export async function generateAssessment(
       error: { code: 'UNAUTHORIZED', message: 'You must be signed in.' },
     };
   }
+
+  const mode: AssessmentMode = config?.mode ?? 'standard';
+  const difficultyTarget: AssessmentDifficultyTarget = config?.difficultyTarget ?? 'adaptive';
+  const targetCount = getTargetQuestionCount(mode);
 
   try {
     const [profileSnap, skillsSnap] = await Promise.all([
@@ -113,21 +146,36 @@ export async function generateAssessment(
               }),
               prompt: Schema.string(),
               options: Schema.array({ items: Schema.string() }),
+              codeSnippet: Schema.string(),
+              estimatedSeconds: Schema.number(),
+              hint: Schema.string(),
               correctAnswer: Schema.string(),
               evaluationCriteria: Schema.string(),
               explanation: Schema.string(),
             },
-            optionalProperties: ['options', 'correctAnswer'],
+            optionalProperties: ['options', 'codeSnippet', 'estimatedSeconds', 'hint', 'correctAnswer'],
           }),
         }),
       },
     });
 
     const aiRes = await generateStructuredAI<GeneratedQuestionsPayload>({
-      systemInstruction:
-        'You are a Principal Technical Interviewer designing a personalized diagnostic skill assessment. Generate 8 to 10 high-signal technical questions tailored to the candidate target role across programming fundamentals, DSA, databases, backend/frontend, system design, and role-specific technologies. Include multiple_choice, conceptual, short_answer, and scenario types.',
+      systemInstruction: `You are a Principal Staff Engineer and Technical Interviewer designing an industry-grade diagnostic skill assessment (HackerRank / Stripe / Linear bar).
+Generate exactly ${targetCount} high-signal, non-trivial technical questions tailored to the candidate's target role.
+
+Question quality rules:
+1. Avoid generic textbook trivia. Test real-world engineering judgment: debugging, time/space complexity, concurrency/async pitfalls, database indexing/queries, API/security edge cases, and system architecture trade-offs.
+2. Include a balanced mix of "multiple_choice", "conceptual", "short_answer", and "scenario" questions.
+3. For at least 3 questions, include a realistic, self-contained "codeSnippet" (plain code without markdown fences) asking the candidate to spot a bug, predict output, optimize complexity, or fix a race condition/query.
+4. Every "multiple_choice" question MUST have exactly 4 distinct, technically plausible "options" (no "All of the above" or filler) and an exact matching "correctAnswer".
+5. Set "estimatedSeconds" realistically per question (60-90 for multiple_choice, 120-180 for scenario/short_answer) and a concise 1-sentence "hint" that nudges thinking without giving away the answer.
+6. Respect difficultyTarget ("${difficultyTarget}"): if "adaptive", calibrate across beginner, intermediate, and advanced based on existingSkills and experienceLevel; otherwise weight heavily toward "${difficultyTarget}".
+7. If focusSkills is non-empty, prioritize those skills heavily.`,
       prompt: JSON.stringify({
         targetRoleSlug,
+        mode,
+        targetCount,
+        difficultyTarget,
         experienceLevel: profile?.experience_level ?? 'student',
         programmingLanguages: profile?.programming_languages ?? [],
         existingSkills: skills.map((s) => ({
@@ -155,6 +203,7 @@ export async function generateAssessment(
     const now = new Date().toISOString();
     const docRef = await addDoc(collection(db, 'users', user.uid, 'assessments'), {
       roleSlug: targetRoleSlug,
+      mode,
       status: 'in_progress',
       questions: aiRes.data.questions,
       answers: [],
@@ -171,15 +220,8 @@ export async function generateAssessment(
       data: {
         assessmentId: docRef.id,
         status: 'in_progress',
-        questions: aiRes.data.questions.map((q) => ({
-          id: q.id,
-          skillName: q.skillName,
-          skillCategory: q.skillCategory,
-          difficulty: q.difficulty,
-          type: q.type,
-          prompt: q.prompt,
-          options: q.options,
-        })),
+        mode,
+        questions: aiRes.data.questions.map(toPublicQuestion),
       },
       error: null,
     };
@@ -365,6 +407,8 @@ export async function gradeAssessment(
       data: {
         assessmentId,
         status: 'completed',
+        questions: assessment.questions.map(toPublicQuestion),
+        answers,
         overallScore: roundedScore,
         readinessScore: roundedScore,
         proficiencyLevel: g.proficiencyLevel,
@@ -373,6 +417,7 @@ export async function gradeAssessment(
         improvementTopics: g.improvementTopics,
         feedbackSummary: g.feedbackSummary,
         questionEvaluations: g.questionEvaluations,
+        completedAt: now,
       },
       error: null,
     };
@@ -388,31 +433,50 @@ export async function gradeAssessment(
   }
 }
 
+export interface AssessmentHistoryItem {
+  assessmentId: string;
+  roleSlug?: string;
+  mode?: AssessmentMode;
+  overallScore: number;
+  proficiencyLevel?: ProficiencyTier;
+  completedAt: string | null;
+  questionCount: number;
+}
+
 export async function fetchUserAssessments(userId: string): Promise<
   ApiResponse<{
     inProgress: {
       assessmentId: string;
+      mode?: AssessmentMode;
       questions: AssessmentQuestion[];
       answers: AssessmentAnswerInput[];
     } | null;
     latestCompleted: EvaluateAssessmentResponse | null;
+    history: AssessmentHistoryItem[];
   }>
 > {
   if (!isFirebaseConfigured) {
-    return { success: true, data: { inProgress: null, latestCompleted: null }, error: null };
+    return {
+      success: true,
+      data: { inProgress: null, latestCompleted: null, history: [] },
+      error: null,
+    };
   }
 
   try {
     const q = query(
       collection(db, 'users', userId, 'assessments'),
       orderBy('createdAt', 'desc'),
-      limit(5)
+      limit(8)
     );
     const snap = await getDocs(q);
-    const rows = snap.docs.map((d) => ({ ...(d.data() as AssessmentDoc), id: d.id }));
+    const rows = snap.docs.map(
+      (d) => ({ ...(d.data() as AssessmentDoc & { mode?: AssessmentMode }), id: d.id })
+    );
 
     const inProgressRow = rows.find((r) => r.status === 'in_progress') ?? null;
-    const completedRow = rows.find((r) => r.status === 'completed') ?? null;
+    const completedRows = rows.filter((r) => r.status === 'completed');
+    const completedRow = completedRows[0] ?? null;
 
     return {
       success: true,
@@ -420,15 +484,8 @@ export async function fetchUserAssessments(userId: string): Promise<
         inProgress: inProgressRow
           ? {
               assessmentId: inProgressRow.id,
-              questions: inProgressRow.questions.map((item) => ({
-                id: item.id,
-                skillName: item.skillName,
-                skillCategory: item.skillCategory,
-                difficulty: item.difficulty,
-                type: item.type,
-                prompt: item.prompt,
-                options: item.options,
-              })),
+              mode: inProgressRow.mode,
+              questions: inProgressRow.questions.map(toPublicQuestion),
               answers: inProgressRow.answers ?? [],
             }
           : null,
@@ -436,6 +493,9 @@ export async function fetchUserAssessments(userId: string): Promise<
           ? {
               assessmentId: completedRow.id,
               status: 'completed',
+              mode: completedRow.mode,
+              questions: completedRow.questions.map(toPublicQuestion),
+              answers: completedRow.answers ?? [],
               overallScore: completedRow.overallScore ?? 0,
               readinessScore: completedRow.overallScore ?? 0,
               proficiencyLevel: completedRow.proficiencyLevel,
@@ -444,8 +504,18 @@ export async function fetchUserAssessments(userId: string): Promise<
               improvementTopics: completedRow.improvementTopics,
               feedbackSummary: completedRow.feedbackSummary ?? undefined,
               questionEvaluations: completedRow.questionEvaluations ?? [],
+              completedAt: completedRow.completedAt ?? undefined,
             }
           : null,
+        history: completedRows.map((r) => ({
+          assessmentId: r.id,
+          roleSlug: r.roleSlug,
+          mode: r.mode,
+          overallScore: r.overallScore ?? 0,
+          proficiencyLevel: r.proficiencyLevel,
+          completedAt: r.completedAt ?? null,
+          questionCount: r.questions?.length ?? 0,
+        })),
       },
       error: null,
     };
