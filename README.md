@@ -13,18 +13,18 @@ An AI-powered career development platform that evaluates your actual technical s
   <img src="https://img.shields.io/badge/React-18-635BFF?style=flat-square&logo=react&logoColor=white" alt="React 18" />
   <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Firebase-Native-FFCA28?style=flat-square&logo=firebase&logoColor=18181B" alt="Firebase Native" />
-  <img src="https://img.shields.io/badge/AI-Gemini_2.5_Flash-4285F4?style=flat-square&logo=google&logoColor=white" alt="Gemini 2.5 Flash" />
+  <img src="https://img.shields.io/badge/AI-Gemini_3.5_Flash--Lite-4285F4?style=flat-square&logo=google&logoColor=white" alt="Gemini 3.5 Flash-Lite" />
 </p>
 
 <p>
   <a href="#-installation--setup">Quick Start</a> ·
-  <a href="#-product-workflow">Workflow</a> ·
-  <a href="#-system-architecture">Architecture</a> ·
+  <a href="#-demo-video">Demo Video</a> ·
+  <a href="#-screenshots">Screenshots</a> ·
   <a href="#-ai-architecture">AI Design</a>
 </p>
 
 > **Live Demo**: [https://career-pilot-ai-pink.vercel.app/](https://career-pilot-ai-pink.vercel.app/)  
-> **Demo Video**: [Watch Narrated Walkthrough](#-demo-video)
+> **YouTube Demo Video**: [https://youtu.be/PhGoXW1Q9Gc](https://youtu.be/PhGoXW1Q9Gc)
 
 </div>
 
@@ -47,7 +47,7 @@ An AI-powered career development platform that evaluates your actual technical s
 | **Authentication** | Firebase Authentication | Email/Password, Google OAuth, password reset, local session persistence |
 | **Email Verification** | Nodemailer + Firebase Cloud Functions v2 (`node:crypto`) | Server-side 6-digit OTP generation, SHA-256 hashing, SMTP email delivery |
 | **Database & Storage** | Cloud Firestore, Firebase Cloud Storage | User-scoped subcollections, composite indexes, 10 MB deliverable uploads |
-| **AI Inference** | Firebase AI Logic (`firebase/ai`, Gemini 2.5 Flash) | Structured JSON outputs (`Schema`) with runtime TypeScript validation |
+| **AI Inference** | Firebase AI Logic (`firebase/ai`, Gemini 3.5 Flash-Lite & 3.8 Flash) | Structured JSON outputs (`Schema`) with runtime TypeScript validation |
 | **Backend & Security** | Firebase Cloud Functions (2nd Gen), Security Rules, App Check | Server-side readiness triggers, strict `auth.uid` rules, reCAPTCHA v3 |
 | **Hosting** | Firebase Hosting (`firebase.json`) | Global CDN with SPA fallback rewrites |
 
@@ -146,7 +146,7 @@ flowchart TB
     AppCheck["Firebase App Check<br/>(reCAPTCHA v3)"]
     Firestore["Cloud Firestore<br/>(users/{uid}/* + Security Rules)"]
     Storage["Firebase Cloud Storage<br/>(users/{uid}/projects/* + 10MB Rules)"]
-    AILogic["Firebase AI Logic<br/>(Gemini 2.5 Flash + Schema)"]
+    AILogic["Firebase AI Logic<br/>(Gemini 3.5 Flash-Lite + Schema)"]
     Functions["Cloud Functions 2nd Gen<br/>(recalculateReadiness, onProfileUpdated)"]
     Hosting["Firebase Hosting<br/>(SPA Rewrites)"]
   end
@@ -168,7 +168,7 @@ flowchart TB
 
 ## AI Architecture
 
-CareerPilot AI invokes **Gemini 2.5 Flash** through **Firebase AI Logic** (`src/lib/ai.ts`) using `responseMimeType: 'application/json'`, strict `Schema` definitions from `firebase/ai`, and runtime TypeScript validators.
+CareerPilot AI invokes **Gemini 3.5 Flash-Lite** (with automatic fallback to **Gemini 3.8 Flash**) through **Firebase AI Logic** (`src/lib/ai.ts`) using `responseMimeType: 'application/json'`, strict `Schema` definitions from `firebase/ai`, and runtime TypeScript validators.
 
 ```mermaid
 sequenceDiagram
@@ -176,7 +176,7 @@ sequenceDiagram
   participant U as Student (React UI)
   participant S as Domain Service (src/services/*)
   participant AI as Firebase AI Logic (src/lib/ai.ts)
-  participant G as Gemini 2.5 Flash
+  participant G as Gemini 3.5 Flash-Lite
   participant DB as Cloud Firestore (users/{uid}/*)
 
   U->>S: Trigger AI Workflow (Assessment / Roadmap / Projects / Insights)
@@ -207,11 +207,11 @@ sequenceDiagram
 
 <div align="center">
 
-<video src="docs/CareerPilot-AI-YouTube-Demo.mp4" poster="docs/youtube-thumbnail.png" controls width="100%"></video>
+[![Watch CareerPilot AI Demo on YouTube](docs/youtube-thumbnail.png)](https://youtu.be/PhGoXW1Q9Gc)
 
-[![Watch CareerPilot AI Full Demo](docs/youtube-thumbnail.png)](docs/CareerPilot-AI-YouTube-Demo.mp4)
+**[Watch Full Narrated Demo on YouTube (3:14)](https://youtu.be/PhGoXW1Q9Gc)** · **[Download / Play Local MP4](docs/CareerPilot-AI-YouTube-Demo.mp4)**
 
-*Full narrated walkthrough: Landing Page → Sign-In → Fullscreen Technical Assessment & Diagnostic Scorecard → 3-Phase Roadmap → Portfolio Workspace → Skill Gap & Progress Analytics.*
+*Full walkthrough: Landing Page → Sign-In → Fullscreen Technical Assessment & Diagnostic Scorecard → 3-Phase Roadmap → Portfolio Workspace → Skill Gap & Progress Analytics.*
 
 </div>
 
