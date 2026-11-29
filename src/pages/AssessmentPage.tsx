@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardCheck, Flag, Loader2, RotateCcw } from 'lucide-react';
+import { ClipboardCheck, Flag, Loader2, Maximize2, RotateCcw } from 'lucide-react';
 import { notify } from '@/lib/feedback';
 import { useAuth } from '@/hooks/useAuth';
 import { useCareerPilot } from '@/context/CareerPilotContext';
@@ -49,6 +49,40 @@ export function AssessmentPage() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [results, setResults] = useState<EvaluateAssessmentResponse | null>(null);
   const [history, setHistory] = useState<AssessmentHistoryItem[]>([]);
+  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  );
+
+  const supportsFullscreen =
+    typeof document !== 'undefined' && Boolean(document.documentElement?.requestFullscreen);
+
+  const enterFullscreen = async () => {
+    try {
+      if (document.documentElement?.requestFullscreen && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      // Browser may require direct user gesture; fullscreen gate will prompt
+    }
+  };
+
+  const exitFullscreen = async () => {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore exit errors
+    }
+  };
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsBrowserFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
 
   const availableSkills = useMemo(() => {
     const names = new Set<string>();
@@ -97,11 +131,12 @@ export function AssessmentPage() {
 
   useEffect(() => {
     if (phase !== 'running') return;
+    if (supportsFullscreen && !isBrowserFullscreen) return;
     const timer = window.setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [phase]);
+  }, [phase, supportsFullscreen, isBrowserFullscreen]);
 
   const toAnswerArray = (): AssessmentAnswerInput[] =>
     questions.map((q) => {
@@ -135,6 +170,7 @@ export function AssessmentPage() {
     setCurrentIndex(0);
     setElapsedSeconds(0);
     setPhase('running');
+    void enterFullscreen();
     notify.success('Personalized technical assessment ready');
   };
 
@@ -155,6 +191,7 @@ export function AssessmentPage() {
 
   const handleSaveAndExit = async () => {
     await persistProgress();
+    await exitFullscreen();
     notify.success('Progress saved. You can resume anytime.');
     setPhase('intro');
   };
@@ -188,6 +225,7 @@ export function AssessmentPage() {
     setResults(res.data);
     setAssessmentId(null);
     await refreshProfile();
+    await exitFullscreen();
     setPhase('results');
     notify.success('Assessment evaluated and saved');
   };
@@ -244,88 +282,134 @@ export function AssessmentPage() {
           hasInProgress={Boolean(assessmentId && questions.length > 0)}
           history={history}
           busy={busy}
-          onResume={() => setPhase('running')}
+          onResume={() => {
+            setPhase('running');
+            void enterFullscreen();
+          }}
           onStartNew={() => handleStartNew()}
         />
       )}
 
-      {phase === 'running' && (
-        <QuizRunner
-          questions={questions}
-          answers={answers}
-          flaggedIds={flaggedIds}
-          currentIndex={currentIndex}
-          elapsedSeconds={elapsedSeconds}
-          onSelectAnswer={(qid, val) => setAnswers((prev) => ({ ...prev, [qid]: val }))}
-          onToggleFlag={handleToggleFlag}
-          onNavigate={handleNavigateQuestion}
-          onGoToReview={handleGoToReview}
-          onSaveAndExit={handleSaveAndExit}
-        />
-      )}
-
-      {phase === 'review' && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ClipboardCheck className="h-5 w-5 text-[#635BFF]" />
-              Pre-Submission Review
-            </CardTitle>
-            <CardDescription>
-              You answered {answeredCount} of {questions.length} questions
-              {flaggedIds.size > 0 ? ` (${flaggedIds.size} flagged for review)` : ''}. Unanswered
-              questions are scored as 0.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {questions.map((q, idx) => {
-              const hasAnswer = (answers[q.id] ?? '').trim().length > 0;
-              const isFlagged = flaggedIds.has(q.id);
-              return (
-                <div
-                  key={q.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] px-4 py-3"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className="truncate text-sm font-medium text-[#18181B]">
-                      {idx + 1}. {q.skillName} — {q.prompt}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant={hasAnswer ? 'success' : 'warning'}>
-                        {hasAnswer ? 'Answered' : 'Unanswered'}
-                      </Badge>
-                      {isFlagged && (
-                        <Badge variant="warning" className="gap-1">
-                          <Flag className="h-3 w-3 fill-current" /> Flagged
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setCurrentIndex(idx);
-                      setPhase('running');
-                    }}
-                  >
-                    {hasAnswer ? 'Edit' : 'Answer'}
+      {(phase === 'running' || phase === 'review') && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#F8F9FC] px-4 py-6 sm:px-8">
+          <div className="mx-auto max-w-5xl space-y-5">
+            {supportsFullscreen && !isBrowserFullscreen ? (
+              <Card className="mx-auto mt-16 max-w-lg border-[#635BFF]/30">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Maximize2 className="h-5 w-5 text-[#635BFF]" />
+                    Fullscreen Mode Required
+                  </CardTitle>
+                  <CardDescription>
+                    To keep your assessment distraction-free and proctored, please enter fullscreen
+                    mode to continue. Your progress and timer are preserved.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                  <Button variant="secondary" onClick={handleSaveAndExit}>
+                    Save &amp; Exit
                   </Button>
+                  <Button onClick={() => void enterFullscreen()}>
+                    <Maximize2 className="h-4 w-4" /> Enter Fullscreen
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8EAF0] pb-3">
+                  <div>
+                    <h2 className="text-lg font-semibold tracking-tight text-[#18181B]">
+                      {role.title} — Technical Assessment
+                    </h2>
+                    <p className="text-xs text-[#71717A]">
+                      Distraction-free exam mode · Press Esc anytime to pause and save
+                    </p>
+                  </div>
+                  <Badge variant="primary">Fullscreen Active</Badge>
                 </div>
-              );
-            })}
 
-            <div className="flex justify-between pt-3">
-              <Button variant="secondary" onClick={() => setPhase('running')}>
-                Back to Questions
-              </Button>
-              <Button onClick={handleSubmitForGrading} isLoading={busy}>
-                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                Submit for Evaluation
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+                {phase === 'running' && (
+                  <QuizRunner
+                    questions={questions}
+                    answers={answers}
+                    flaggedIds={flaggedIds}
+                    currentIndex={currentIndex}
+                    elapsedSeconds={elapsedSeconds}
+                    onSelectAnswer={(qid, val) => setAnswers((prev) => ({ ...prev, [qid]: val }))}
+                    onToggleFlag={handleToggleFlag}
+                    onNavigate={handleNavigateQuestion}
+                    onGoToReview={handleGoToReview}
+                    onSaveAndExit={handleSaveAndExit}
+                  />
+                )}
+
+                {phase === 'review' && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <ClipboardCheck className="h-5 w-5 text-[#635BFF]" />
+                        Pre-Submission Review
+                      </CardTitle>
+                      <CardDescription>
+                        You answered {answeredCount} of {questions.length} questions
+                        {flaggedIds.size > 0 ? ` (${flaggedIds.size} flagged for review)` : ''}.
+                        Unanswered questions are scored as 0.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {questions.map((q, idx) => {
+                        const hasAnswer = (answers[q.id] ?? '').trim().length > 0;
+                        const isFlagged = flaggedIds.has(q.id);
+                        return (
+                          <div
+                            key={q.id}
+                            className="flex items-center justify-between gap-3 rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] px-4 py-3"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <p className="truncate text-sm font-medium text-[#18181B]">
+                                {idx + 1}. {q.skillName} — {q.prompt}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Badge variant={hasAnswer ? 'success' : 'warning'}>
+                                  {hasAnswer ? 'Answered' : 'Unanswered'}
+                                </Badge>
+                                {isFlagged && (
+                                  <Badge variant="warning" className="gap-1">
+                                    <Flag className="h-3 w-3 fill-current" /> Flagged
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => {
+                                setCurrentIndex(idx);
+                                setPhase('running');
+                              }}
+                            >
+                              {hasAnswer ? 'Edit' : 'Answer'}
+                            </Button>
+                          </div>
+                        );
+                      })}
+
+                      <div className="flex justify-between pt-3">
+                        <Button variant="secondary" onClick={() => setPhase('running')}>
+                          Back to Questions
+                        </Button>
+                        <Button onClick={handleSubmitForGrading} isLoading={busy}>
+                          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                          Submit for Evaluation
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {phase === 'results' && results && (
