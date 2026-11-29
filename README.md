@@ -23,8 +23,8 @@ An AI-powered career development platform that evaluates your actual technical s
   <a href="#-ai-architecture">AI Design</a>
 </p>
 
-> **Live Demo**: `[Deployment URL Placeholder — Deploy to Firebase Hosting]`  
-> **Demo Video (3:40)**: `[Demo Video URL Placeholder]`
+> **Live Demo**: [https://career-pilot-ai-pink.vercel.app/](https://career-pilot-ai-pink.vercel.app/)  
+> **Demo Video**: [Watch Narrated Walkthrough](#-demo-video)
 
 </div>
 
@@ -200,6 +200,20 @@ sequenceDiagram
 - **Deterministic Application Logic**: Competency weights, skill-gap severity rules (`none` / `minor` / `moderate` / `critical`), evidence multipliers (`demonstrated` = `1.0x`, `self_reported` = `0.5x`), and *Today's Recommended Action* routing.
 - **Persisted User Data**: All profiles, skills, assessment answers, roadmap task checkboxes, project statuses, and study logs live in Cloud Firestore under `users/{userId}`.
 - **Security**: `firestore.rules` and `storage.rules` enforce strict `request.auth.uid == userId` isolation, App Check protects backend resources when configured, and malformed AI outputs are rejected before persistence.
+
+---
+
+## Demo Video
+
+<div align="center">
+
+<video src="docs/CareerPilot-AI-YouTube-Demo.mp4" poster="docs/youtube-thumbnail.png" controls width="100%"></video>
+
+[![Watch CareerPilot AI Full Demo](docs/youtube-thumbnail.png)](docs/CareerPilot-AI-YouTube-Demo.mp4)
+
+*Full narrated walkthrough: Landing Page → Sign-In → Fullscreen Technical Assessment & Diagnostic Scorecard → 3-Phase Roadmap → Portfolio Workspace → Skill Gap & Progress Analytics.*
+
+</div>
 
 ---
 
