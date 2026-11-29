@@ -205,13 +205,13 @@ sequenceDiagram
 
 ## Screenshots
 
-| Landing & Onboarding | Career Readiness Dashboard |
+| Landing Page & Interactive Preview | Career Command Center Dashboard |
 | :--- | :--- |
-| `[Screenshot Placeholder: Landing / 4-Step Onboarding]` | `[Screenshot Placeholder: Dashboard & Career Journey]` |
+| ![Landing Page](docs/screenshots/landing.jpg) | ![Career Command Center Dashboard](docs/screenshots/dashboard.jpg) |
 
-| Adaptive Skill Assessment | Roadmap & Portfolio Projects |
+| Fullscreen Technical Assessment | Personalized Learning Roadmap |
 | :--- | :--- |
-| `[Screenshot Placeholder: Assessment Runner & Results]` | `[Screenshot Placeholder: Vertical Roadmap & Project Cards]` |
+| ![Fullscreen Technical Assessment](docs/screenshots/assessment.jpg) | ![Personalized Learning Roadmap](docs/screenshots/roadmap.jpg) |
 
 ---
 
