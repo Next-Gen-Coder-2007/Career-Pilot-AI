@@ -1,66 +1,160 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { Compass, Layers, ShieldCheck } from 'lucide-react';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { Suspense, lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'motion/react';
+import { Toaster } from 'sonner';
+import { AuthProvider } from '@/hooks/useAuth';
+import { useGlobalErrorCatcher } from '@/hooks/useGlobalErrorCatcher';
+import { CareerPilotProvider, useCareerPilot } from '@/context/CareerPilotContext';
+import { AppShell } from '@/components/layout/AppShell';
+import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
+import { PublicOnlyRoute } from '@/components/layout/PublicOnlyRoute';
+import { ErrorBoundary } from '@/components/ui/error-boundary';
+import { Skeleton } from '@/components/ui/skeleton';
 
-function HomePage() {
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      retry: 1,
+    },
+  },
+});
+
+const LandingPage = lazy(() =>
+  import('@/pages/LandingPage').then((m) => ({ default: m.LandingPage }))
+);
+const AuthPage = lazy(() => import('@/pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const VerifyEmailPage = lazy(() =>
+  import('@/pages/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage }))
+);
+const DashboardPage = lazy(() =>
+  import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const OnboardingAssessmentPage = lazy(() =>
+  import('@/pages/OnboardingAssessmentPage').then((m) => ({
+    default: m.OnboardingAssessmentPage,
+  }))
+);
+const AssessmentPage = lazy(() =>
+  import('@/pages/AssessmentPage').then((m) => ({ default: m.AssessmentPage }))
+);
+const CareerIntelligencePage = lazy(() =>
+  import('@/pages/CareerIntelligencePage').then((m) => ({
+    default: m.CareerIntelligencePage,
+  }))
+);
+const CareerExplorerPage = lazy(() =>
+  import('@/pages/CareerExplorerPage').then((m) => ({ default: m.CareerExplorerPage }))
+);
+const RoadmapPage = lazy(() =>
+  import('@/pages/RoadmapPage').then((m) => ({ default: m.RoadmapPage }))
+);
+const ProjectsPage = lazy(() =>
+  import('@/pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage }))
+);
+const ProgressPage = lazy(() =>
+  import('@/pages/ProgressPage').then((m) => ({ default: m.ProgressPage }))
+);
+const InterviewPrepPage = lazy(() =>
+  import('@/pages/InterviewPrepPage').then((m) => ({ default: m.InterviewPrepPage }))
+);
+
+function RouteFallback() {
   return (
-    <div className="min-h-screen bg-[#F8F9FC] text-[#18181B]">
-      <header className="border-b border-[#E8EAF0] bg-white">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
-          <div className="flex items-center gap-2 font-semibold tracking-tight">
-            <Compass className="h-5 w-5 text-[#635BFF]" strokeWidth={1.75} />
-            <span>CareerPilot AI</span>
-          </div>
-          <span className="rounded-md border border-[#E8EAF0] bg-[#F8F9FC] px-2.5 py-1 text-xs font-medium text-[#71717A]">
-            {isSupabaseConfigured ? 'Supabase Connected' : 'Setup Ready'}
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-6 py-12">
-        <div className="rounded-xl border border-[#E8EAF0] bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#18181B]">
-            CareerPilot AI Workspace
-          </h1>
-          <p className="mt-2 text-sm text-[#71717A]">
-            Personalized tech career discovery, skill-gap diagnostics, adaptive learning roadmaps,
-            and interview preparation.
-          </p>
-
-          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] p-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-[#18181B]">
-                <Layers className="h-4 w-4 text-[#635BFF]" strokeWidth={1.75} />
-                <span>Frontend Ready</span>
-              </div>
-              <p className="mt-1 text-xs text-[#71717A]">
-                React, TypeScript, Vite, Tailwind CSS, React Router, and Recharts configured.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] p-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-[#18181B]">
-                <ShieldCheck className="h-4 w-4 text-[#16A34A]" strokeWidth={1.75} />
-                <span>Backend &amp; RLS Ready</span>
-              </div>
-              <p className="mt-1 text-xs text-[#71717A]">
-                Supabase PostgreSQL schema, Row Level Security, and Edge Function helpers initialized.
-              </p>
-            </div>
-          </div>
-        </div>
-      </main>
+    <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <Skeleton className="h-8 w-64" />
+      <Skeleton className="h-44 w-full" />
     </div>
   );
 }
 
-export function App() {
+function ProtectedShellRoutes() {
+  const { role, readiness } = useCareerPilot();
+
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="*" element={<HomePage />} />
-      </Routes>
-    </BrowserRouter>
+    <AppShell targetRoleTitle={role.title} readinessScore={readiness.overallScore}>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/career-explorer" element={<CareerExplorerPage />} />
+          <Route path="/assessment" element={<AssessmentPage />} />
+          <Route path="/skill-gaps" element={<CareerIntelligencePage />} />
+          <Route path="/roadmap" element={<RoadmapPage />} />
+          <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/settings" element={<OnboardingAssessmentPage />} />
+          <Route path="/onboarding" element={<OnboardingAssessmentPage />} />
+          <Route path="/interview" element={<InterviewPrepPage />} />
+          {/* Legacy route aliases */}
+          <Route path="/careers" element={<Navigate to="/career-explorer" replace />} />
+          <Route path="/intelligence" element={<Navigate to="/skill-gaps" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </Suspense>
+    </AppShell>
+  );
+}
+
+export function App() {
+  useGlobalErrorCatcher();
+
+  return (
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <AuthProvider>
+              <CareerPilotProvider>
+                <Suspense fallback={<RouteFallback />}>
+                  <Routes>
+                    {/* Public Marketing & Auth Routes */}
+                    <Route path="/" element={<LandingPage />} />
+                    <Route
+                      path="/login"
+                      element={
+                        <PublicOnlyRoute>
+                          <AuthPage initialMode="login" />
+                        </PublicOnlyRoute>
+                      }
+                    />
+                    <Route
+                      path="/register"
+                      element={
+                        <PublicOnlyRoute>
+                          <AuthPage initialMode="register" />
+                        </PublicOnlyRoute>
+                      }
+                    />
+                    <Route
+                      path="/forgot-password"
+                      element={
+                        <PublicOnlyRoute>
+                          <AuthPage initialMode="reset" />
+                        </PublicOnlyRoute>
+                      }
+                    />
+                    <Route path="/auth" element={<Navigate to="/login" replace />} />
+                    <Route path="/verify-email" element={<VerifyEmailPage />} />
+
+                    {/* Protected Application Workspace */}
+                    <Route
+                      path="/*"
+                      element={
+                        <ProtectedRoute>
+                          <ProtectedShellRoutes />
+                        </ProtectedRoute>
+                      }
+                    />
+                  </Routes>
+                </Suspense>
+                <Toaster position="bottom-right" duration={5000} richColors closeButton />
+              </CareerPilotProvider>
+            </AuthProvider>
+          </BrowserRouter>
+        </QueryClientProvider>
+      </MotionConfig>
+    </ErrorBoundary>
   );
 }
 
