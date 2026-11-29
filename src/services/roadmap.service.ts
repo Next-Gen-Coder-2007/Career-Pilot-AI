@@ -12,6 +12,8 @@ import {
 import { Schema } from 'firebase/ai';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
 import { generateStructuredAI } from '@/lib/ai';
+import { computeSkillGaps, getRoleBySlug } from '@/lib/career-data';
+import type { SupportedRoleSlug } from '@/types/career';
 import type {
   ApiResponse,
   GenerateRoadmapResponse,
@@ -133,6 +135,11 @@ export async function generatePersonalizedRoadmap(
 
     const profile = profileSnap.exists() ? (profileSnap.data() as ProfileRow) : null;
     const skills = skillsSnap.docs.map((d) => d.data() as UserSkillDoc);
+    const roleDef = getRoleBySlug(targetRoleSlug as SupportedRoleSlug);
+    const skillGaps = computeSkillGaps(
+      roleDef,
+      skills.map((s) => ({ ...s, skillId: s.id }))
+    );
 
     const responseSchema = Schema.object({
       properties: {
@@ -178,18 +185,43 @@ export async function generatePersonalizedRoadmap(
     });
 
     const aiRes = await generateStructuredAI<GeneratedRoadmapPayload>({
-      systemInstruction:
-        'You are a Principal Learning Experience Architect. Generate a realistic, 3-phase, week-by-week learning roadmap calibrated to weeklyHours and targetTimeline. Balance theory, coding, practice, revision, and project tasks. NEVER invent URLs.',
+      systemInstruction: `You are a Principal Learning Experience Architect designing a personalized, execution-ready career roadmap for "${roleDef.title}".
+
+Roadmap design rules:
+1. Generate 6 to 8 structured milestones across 3 clear phases:
+   - Phase 1: Core Foundations & Critical Gaps
+   - Phase 2: Production Engineering & Role Depth
+   - Phase 3: Capstone Integration & Interview Readiness
+2. Base the roadmap directly on prioritizedSkillGaps (critical -> moderate -> minor) and requiredCompetencies. Every milestone's "targetSkill" MUST correspond to a real competency for ${roleDef.title}.
+3. Make every milestone concrete and actionable:
+   - 4 to 6 specific "tasks" per milestone (balance theory, coding, practice, revision, project — no vague "Learn X" tasks; specify exact concepts, APIs, or mini-builds).
+   - 2 to 3 hands-on "practicalExercises" tied to each competency's practicalEvidence.
+   - Measurable "completionCriteria" and realistic "expectedOutcome".
+   - 2 to 3 real, named official "resources" (e.g., official docs, well-known books/courses — NEVER invent URLs).
+4. Calibrate "estimatedHours" per milestone, "weekLabel" (e.g., "Weeks 1-2"), and "totalEstimatedWeeks" accurately to the user's weeklyHours (${weeklyHours} hrs/week) and targetTimeline.`,
       prompt: JSON.stringify({
         targetRoleSlug,
+        roleTitle: roleDef.title,
+        roleSummary: roleDef.summary,
         weeklyHours,
         targetTimeline: profile?.target_timeline ?? '3-6 Months',
         experienceLevel: profile?.experience_level ?? 'student',
+        programmingLanguages: profile?.programming_languages ?? [],
         learningPreferences: profile?.learning_preferences ?? ['Hands-on Projects'],
-        skills: skills.map((s) => ({
-          skillName: s.skillName,
-          level: s.level,
-          source: s.source,
+        requiredCompetencies: roleDef.competencies.map((c) => ({
+          skillName: c.skillName,
+          category: c.category,
+          requiredLevel: c.requiredLevel,
+          weight: c.weight,
+          practicalEvidence: c.practicalEvidence,
+        })),
+        prioritizedSkillGaps: skillGaps.map((g) => ({
+          skillName: g.skillName,
+          currentLevel: g.currentLevel,
+          requiredLevel: g.requiredLevel,
+          source: g.source,
+          gapSeverity: g.gapSeverity,
+          recommendedAction: g.recommendedAction,
         })),
       }),
       responseSchema,

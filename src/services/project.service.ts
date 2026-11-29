@@ -13,6 +13,8 @@ import {
 import { Schema } from 'firebase/ai';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
 import { generateStructuredAI } from '@/lib/ai';
+import { computeSkillGaps, getRoleBySlug } from '@/lib/career-data';
+import type { SupportedRoleSlug } from '@/types/career';
 import type {
   ApiResponse,
   ProjectRecommendationDTO,
@@ -134,6 +136,11 @@ export async function generateProjectRecommendations(
 
     const profile = profileSnap.exists() ? (profileSnap.data() as ProfileRow) : null;
     const skills = skillsSnap.docs.map((d) => d.data() as UserSkillDoc);
+    const roleDef = getRoleBySlug(targetRoleSlug as SupportedRoleSlug);
+    const skillGaps = computeSkillGaps(
+      roleDef,
+      skills.map((s) => ({ ...s, skillId: s.id }))
+    );
 
     const responseSchema = Schema.object({
       properties: {
@@ -161,16 +168,24 @@ export async function generateProjectRecommendations(
     });
 
     const aiRes = await generateStructuredAI<GeneratedProjectsPayload>({
-      systemInstruction:
-        'You are a Principal Engineering Mentor. Recommend 3 to 5 progressive portfolio projects (starter, intermediate, capstone) closing the student missing competencies. Include a concise architectureOverview (components, data flow, key trade-offs) and 4-6 ordered implementationSteps. NEVER recommend generic CRUD, weather, or basic chatbot apps. NEVER invent GitHub URLs.',
+      systemInstruction: `You are a Principal Engineering Mentor designing portfolio projects for "${roleDef.title}". Recommend 3 to 5 progressive portfolio projects (starter, intermediate, capstone) whose "targetSkills" directly close the candidate's prioritizedSkillGaps and match requiredCompetencies. Include a concise architectureOverview (components, data flow, key trade-offs) and 4-6 ordered implementationSteps. NEVER recommend generic CRUD, weather, or basic chatbot apps. NEVER invent GitHub URLs.`,
       prompt: JSON.stringify({
         targetRoleSlug,
+        roleTitle: roleDef.title,
+        roleSummary: roleDef.summary,
         experienceLevel: profile?.experience_level ?? 'student',
         programmingLanguages: profile?.programming_languages ?? [],
-        skills: skills.map((s) => ({
-          skillName: s.skillName,
-          level: s.level,
-          source: s.source,
+        requiredCompetencies: roleDef.competencies.map((c) => ({
+          skillName: c.skillName,
+          category: c.category,
+          requiredLevel: c.requiredLevel,
+          practicalEvidence: c.practicalEvidence,
+        })),
+        prioritizedSkillGaps: skillGaps.map((g) => ({
+          skillName: g.skillName,
+          currentLevel: g.currentLevel,
+          requiredLevel: g.requiredLevel,
+          gapSeverity: g.gapSeverity,
         })),
       }),
       responseSchema,

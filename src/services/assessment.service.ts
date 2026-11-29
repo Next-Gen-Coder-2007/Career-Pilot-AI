@@ -13,6 +13,8 @@ import {
 import { Schema } from 'firebase/ai';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
 import { generateStructuredAI } from '@/lib/ai';
+import { computeSkillGaps, getRoleBySlug } from '@/lib/career-data';
+import type { SupportedRoleSlug } from '@/types/career';
 import type {
   ApiResponse,
   AssessmentAnswerInput,
@@ -131,6 +133,11 @@ export async function generateAssessment(
 
     const profile = profileSnap.exists() ? (profileSnap.data() as ProfileRow) : null;
     const skills = skillsSnap.docs.map((d) => d.data() as UserSkillDoc);
+    const roleDef = getRoleBySlug(targetRoleSlug as SupportedRoleSlug);
+    const skillGaps = computeSkillGaps(
+      roleDef,
+      skills.map((s) => ({ ...s, skillId: s.id }))
+    );
 
     const responseSchema = Schema.object({
       properties: {
@@ -160,28 +167,38 @@ export async function generateAssessment(
     });
 
     const aiRes = await generateStructuredAI<GeneratedQuestionsPayload>({
-      systemInstruction: `You are a Principal Staff Engineer and Technical Interviewer designing an industry-grade diagnostic skill assessment (HackerRank / Stripe / Linear bar).
-Generate exactly ${targetCount} high-signal, non-trivial technical questions tailored to the candidate's target role.
+      systemInstruction: `You are a Principal Staff Engineer and Technical Interviewer designing an industry-grade diagnostic skill assessment for the exact target role: "${roleDef.title}".
+Generate exactly ${targetCount} high-signal, non-trivial technical questions strictly aligned with the role's requiredCompetencies and prioritizedSkillGaps.
 
 Question quality rules:
-1. Avoid generic textbook trivia. Test real-world engineering judgment: debugging, time/space complexity, concurrency/async pitfalls, database indexing/queries, API/security edge cases, and system architecture trade-offs.
-2. Include a balanced mix of "multiple_choice", "conceptual", "short_answer", and "scenario" questions.
-3. For at least 3 questions, include a realistic, self-contained "codeSnippet" (plain code without markdown fences) asking the candidate to spot a bug, predict output, optimize complexity, or fix a race condition/query.
-4. Every "multiple_choice" question MUST have exactly 4 distinct, technically plausible "options" (no "All of the above" or filler) and an exact matching "correctAnswer".
-5. Set "estimatedSeconds" realistically per question (60-90 for multiple_choice, 120-180 for scenario/short_answer) and a concise 1-sentence "hint" that nudges thinking without giving away the answer.
-6. Respect difficultyTarget ("${difficultyTarget}"): if "adaptive", calibrate across beginner, intermediate, and advanced based on existingSkills and experienceLevel; otherwise weight heavily toward "${difficultyTarget}".
-7. If focusSkills is non-empty, prioritize those skills heavily.`,
+1. Every question's "skillName" MUST match one of the role's requiredCompetencies (or focusSkills if provided). Prioritize "critical" and "moderate" skill gaps and "self_reported" skills that need verification.
+2. Avoid generic textbook trivia. Test real-world engineering judgment for ${roleDef.title}: debugging, time/space complexity, concurrency/async pitfalls, database indexing/queries, API/security edge cases, and system architecture trade-offs.
+3. Include a balanced mix of "multiple_choice", "conceptual", "short_answer", and "scenario" questions.
+4. For at least 3 questions, include a realistic, self-contained "codeSnippet" (plain code without markdown fences) asking the candidate to spot a bug, predict output, optimize complexity, or fix a race condition/query.
+5. Every "multiple_choice" question MUST have exactly 4 distinct, technically plausible "options" (no "All of the above" or filler) and an exact matching "correctAnswer".
+6. Set "estimatedSeconds" realistically per question (60-90 for multiple_choice, 120-180 for scenario/short_answer) and a concise 1-sentence "hint" that nudges thinking without giving away the answer.
+7. Respect difficultyTarget ("${difficultyTarget}"): if "adaptive", calibrate across beginner, intermediate, and advanced based on existingSkills and experienceLevel; otherwise weight heavily toward "${difficultyTarget}".`,
       prompt: JSON.stringify({
         targetRoleSlug,
+        roleTitle: roleDef.title,
+        roleSummary: roleDef.summary,
         mode,
         targetCount,
         difficultyTarget,
         experienceLevel: profile?.experience_level ?? 'student',
         programmingLanguages: profile?.programming_languages ?? [],
-        existingSkills: skills.map((s) => ({
-          skillName: s.skillName,
-          level: s.level,
-          source: s.source,
+        requiredCompetencies: roleDef.competencies.map((c) => ({
+          skillName: c.skillName,
+          category: c.category,
+          requiredLevel: c.requiredLevel,
+          weight: c.weight,
+        })),
+        prioritizedSkillGaps: skillGaps.map((g) => ({
+          skillName: g.skillName,
+          currentLevel: g.currentLevel,
+          requiredLevel: g.requiredLevel,
+          source: g.source,
+          gapSeverity: g.gapSeverity,
         })),
         focusSkills: focusSkills ?? [],
       }),
