@@ -2,8 +2,6 @@ import {
   addDoc,
   collection,
   getDocs,
-  limit,
-  orderBy,
   query,
   updateDoc,
   where,
@@ -64,43 +62,43 @@ export async function fetchDashboardSnapshot(
       getDocs(
         query(
           collection(db, 'users', userId, 'assessments'),
-          where('status', '==', 'completed'),
-          orderBy('completedAt', 'asc')
+          where('status', '==', 'completed')
         )
       ),
       getDocs(
         query(
           collection(db, 'users', userId, 'roadmaps'),
-          where('roleSlug', '==', roleSlug),
-          where('isActive', '==', true),
-          orderBy('createdAt', 'desc'),
-          limit(1)
+          where('isActive', '==', true)
         )
       ),
       getDocs(
         query(
           collection(db, 'users', userId, 'projects'),
-          where('role_slug', '==', roleSlug),
-          orderBy('created_at', 'asc')
+          where('role_slug', '==', roleSlug)
         )
       ),
       getDocs(
         query(
           collection(db, 'users', userId, 'progress'),
-          where('logged_at', '>=', sevenDaysAgo),
-          orderBy('logged_at', 'desc')
+          where('logged_at', '>=', sevenDaysAgo)
         )
       ),
     ]);
 
-    const assessmentRows = assessmentsSnap.docs.map((d) => ({
-      ...(d.data() as AssessmentDoc),
-      id: d.id,
-    }));
+    const assessmentRows = assessmentsSnap.docs
+      .map((d) => ({
+        ...(d.data() as AssessmentDoc),
+        id: d.id,
+      }))
+      .sort((a, b) => (a.completedAt ?? '').localeCompare(b.completedAt ?? ''));
 
-    const milestones: RoadmapMilestoneDTO[] = !roadmapsSnap.empty
-      ? ((roadmapsSnap.docs[0].data() as RoadmapDoc).milestones ?? [])
-      : [];
+    const matchingRoadmaps = roadmapsSnap.docs
+      .map((d) => d.data() as RoadmapDoc)
+      .filter((r) => r.roleSlug === roleSlug)
+      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+
+    const milestones: RoadmapMilestoneDTO[] =
+      matchingRoadmaps.length > 0 ? matchingRoadmaps[0].milestones ?? [] : [];
 
     let completedTasksCount = 0;
     let totalTasksCount = 0;
@@ -122,20 +120,24 @@ export async function fetchDashboardSnapshot(
         roleSlug: a.roleSlug,
       }));
 
-    const studyLogs = logsSnap.docs.map((d) => ({
-      ...(d.data() as StudyLogRow),
-      id: d.id,
-    }));
+    const studyLogs = logsSnap.docs
+      .map((d) => ({
+        ...(d.data() as StudyLogRow),
+        id: d.id,
+      }))
+      .sort((a, b) => b.logged_at.localeCompare(a.logged_at));
 
     const weeklyHoursLogged = studyLogs.reduce(
       (acc, l) => acc + Number(l.hours_logged),
       0
     );
 
-    const projects = projectsSnap.docs.map((d) => ({
-      ...(d.data() as PortfolioProjectRow),
-      id: d.id,
-    }));
+    const projects = projectsSnap.docs
+      .map((d) => ({
+        ...(d.data() as PortfolioProjectRow),
+        id: d.id,
+      }))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
 
     return {
       success: true,

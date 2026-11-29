@@ -4,9 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
-  orderBy,
   query,
-  type QueryConstraint,
   updateDoc,
   where,
   writeBatch,
@@ -79,13 +77,13 @@ export async function fetchUserProjects(
   if (!isFirebaseConfigured) return { success: true, data: [], error: null };
 
   try {
-    const constraints: QueryConstraint[] = [orderBy('created_at', 'asc')];
-    if (targetRoleSlug) {
-      constraints.unshift(where('role_slug', '==', targetRoleSlug));
-    }
-    const q = query(collection(db, 'users', userId, 'projects'), ...constraints);
+    const q = targetRoleSlug
+      ? query(collection(db, 'users', userId, 'projects'), where('role_slug', '==', targetRoleSlug))
+      : collection(db, 'users', userId, 'projects');
     const snap = await getDocs(q);
-    const rows = snap.docs.map((d) => ({ ...(d.data() as PortfolioProjectRow), id: d.id }));
+    const rows = snap.docs
+      .map((d) => ({ ...(d.data() as PortfolioProjectRow), id: d.id }))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
     return { success: true, data: rows.map(mapProjectRow), error: null };
   } catch (err) {
     return {

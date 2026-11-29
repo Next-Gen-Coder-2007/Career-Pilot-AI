@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { Schema } from 'firebase/ai';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
 import { generateStructuredAI } from '@/lib/ai';
@@ -38,9 +38,7 @@ export async function analyzeCareerIntelligence(): Promise<
       getDocs(
         query(
           collection(db, 'users', user.uid, 'assessments'),
-          where('status', '==', 'completed'),
-          orderBy('completedAt', 'desc'),
-          limit(3)
+          where('status', '==', 'completed')
         )
       ),
       getDocs(collection(db, 'users', user.uid, 'projects')),
@@ -48,7 +46,10 @@ export async function analyzeCareerIntelligence(): Promise<
 
     const profile = profileSnap.exists() ? (profileSnap.data() as ProfileRow) : null;
     const skills = skillsSnap.docs.map((d) => d.data() as UserSkillDoc);
-    const assessments = assessmentsSnap.docs.map((d) => d.data() as AssessmentDoc);
+    const assessments = assessmentsSnap.docs
+      .map((d) => d.data() as AssessmentDoc)
+      .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+      .slice(0, 3);
     const projects = projectsSnap.docs.map((d) => d.data() as PortfolioProjectRow);
 
     const responseSchema = Schema.object({

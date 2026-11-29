@@ -11,7 +11,18 @@ const FIREBASE_ERROR_MAP: Record<string, string> = {
   'auth/popup-closed-by-user': 'Google sign-in was cancelled before completion.',
   'permission-denied': 'You do not have permission to access this resource.',
   'unavailable': 'Service is temporarily unavailable. Check your connection and retry.',
+  'requires an index': 'Database index is not ready yet. Please try again shortly.',
+  'failed-precondition': 'Required service configuration is pending.',
 };
+
+function sanitizeErrorText(raw: string): string {
+  return raw
+    .replace(/AIza[0-9A-Za-z_-]{15,}/g, '[REDACTED_KEY]')
+    .replace(/([?&](?:key|token|apiKey|secret)=)[^&\s]+/gi, '$1[REDACTED]')
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
+    .replace(/https?:\/\/[^\s]+/gi, '[link removed]')
+    .trim();
+}
 
 export function normalizeErrorMessage(error: unknown, fallback = 'Something went wrong.'): string {
   if (!error) return fallback;
@@ -27,7 +38,8 @@ export function normalizeErrorMessage(error: unknown, fallback = 'Something went
   for (const [code, friendly] of Object.entries(FIREBASE_ERROR_MAP)) {
     if (raw.includes(code)) return friendly;
   }
-  return raw || fallback;
+  const sanitized = sanitizeErrorText(raw);
+  return sanitized || fallback;
 }
 
 const TOAST_DURATION_MS = 5000;

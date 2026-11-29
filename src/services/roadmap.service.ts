@@ -4,8 +4,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  limit,
-  orderBy,
   query,
   updateDoc,
   where,
@@ -72,20 +70,22 @@ export async function fetchActiveRoadmap(
   if (!isFirebaseConfigured) return { success: true, data: null, error: null };
 
   try {
-    const constraints = [where('isActive', '==', true), orderBy('createdAt', 'desc'), limit(1)];
-    if (targetRoleSlug) {
-      constraints.unshift(where('roleSlug', '==', targetRoleSlug));
-    }
-
-    const q = query(collection(db, 'users', userId, 'roadmaps'), ...constraints);
+    const q = query(collection(db, 'users', userId, 'roadmaps'), where('isActive', '==', true));
     const snap = await getDocs(q);
     if (snap.empty) return { success: true, data: null, error: null };
 
-    const rm = snap.docs[0].data() as RoadmapDoc;
+    const matching = snap.docs
+      .map((d) => ({ docId: d.id, data: d.data() as RoadmapDoc }))
+      .filter((item) => !targetRoleSlug || item.data.roleSlug === targetRoleSlug)
+      .sort((a, b) => (b.data.createdAt ?? '').localeCompare(a.data.createdAt ?? ''));
+
+    if (matching.length === 0) return { success: true, data: null, error: null };
+
+    const { docId, data: rm } = matching[0];
     return {
       success: true,
       data: {
-        roadmapId: snap.docs[0].id,
+        roadmapId: docId,
         targetRoleSlug: rm.roleSlug,
         totalEstimatedWeeks: rm.totalEstimatedWeeks,
         milestones: rm.milestones ?? [],
