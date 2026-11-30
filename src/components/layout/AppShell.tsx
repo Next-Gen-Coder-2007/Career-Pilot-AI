@@ -11,7 +11,9 @@ import {
   Map,
   Menu,
   MessageSquareCode,
+  Search,
   Settings,
+  Sparkles,
   Target,
   X,
 } from 'lucide-react';
@@ -48,6 +50,8 @@ export interface AppShellProps {
 
 export function AppShell({ children, targetRoleTitle, readinessScore }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, profile, signOut } = useAuth();
@@ -59,7 +63,17 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
       ? { to: '/onboarding', label: 'Complete Profile', icon: Compass }
       : navItems[0]);
   const displayName = profile?.full_name || user?.displayName || user?.email || 'Student';
+  const initials = displayName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('') || 'CP';
   const roleLabel = onboardingComplete && profile?.target_role_slug ? targetRoleTitle : 'Profile Incomplete';
+  const searchMatches = quickQuery.trim()
+    ? navItems.filter((item) =>
+        item.label.toLowerCase().includes(quickQuery.trim().toLowerCase())
+      )
+    : [];
 
   const renderNavLinks = (onNavigate?: () => void) => (
     <nav aria-label="Primary navigation" className="flex flex-col gap-1 px-3 py-4">
@@ -119,30 +133,51 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
           </span>
         </div>
 
+        <div className="border-b border-[#E6E8F2] px-4 py-3">
+          <div className="flex items-center gap-2.5 rounded-xl bg-[#FAFAFF] p-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#635BFF] via-[#8B5CF6] to-[#22D3EE] text-xs font-bold text-white shadow-sm">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#15162B]">{displayName}</p>
+              <p className="truncate text-[11px] text-[#646881]">{roleLabel}</p>
+            </div>
+          </div>
+        </div>
+
         <div className="flex-1 overflow-y-auto">{renderNavLinks()}</div>
 
         <div className="border-t border-[#E6E8F2] p-4">
-          <div className="rounded-xl border border-[#635BFF]/20 bg-gradient-to-br from-[#F1EEFF] to-white p-3.5 shadow-sm">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#635BFF]">
-              Target Role
-            </p>
-            <p className="mt-1 truncate text-[13px] font-semibold text-[#15162B]">
-              {roleLabel}
-            </p>
-            <div className="mt-2.5 flex items-center justify-between text-xs text-[#646881]">
-              <span>Readiness</span>
-              <span className="tabular-nums font-semibold text-[#635BFF]">
-                {onboardingComplete ? `${readinessScore}%` : 'Pending'}
-              </span>
-            </div>
-            {onboardingComplete && (
-              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/90">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#635BFF] via-[#8B5CF6] to-[#22D3EE] transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.max(0, readinessScore))}%` }}
-                />
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#635BFF] via-[#7C3AED] to-[#06B6D4] p-4 text-white shadow-[0_12px_28px_-10px_rgba(99,91,255,0.55)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full bg-white/15 blur-xl"
+            />
+            <div className="relative space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-white/85">
+                <span className="flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" /> Readiness
+                </span>
+                <span className="tabular-nums text-sm font-bold text-white">
+                  {onboardingComplete ? `${readinessScore}%` : 'Pending'}
+                </span>
               </div>
-            )}
+              {onboardingComplete && (
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+                  <div
+                    className="h-full rounded-full bg-white transition-all duration-500"
+                    style={{ width: `${Math.min(100, Math.max(0, readinessScore))}%` }}
+                  />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate(onboardingComplete ? '/assessment' : '/onboarding')}
+                className="mt-1 w-full rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-[#15162B] shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98]"
+              >
+                {onboardingComplete ? 'Take Assessment' : 'Complete Profile'}
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -207,6 +242,41 @@ export function AppShell({ children, targetRoleTitle, readinessScore }: AppShell
             <h1 className="text-sm font-semibold text-[#18181B] sm:text-[15px]">
               {activeItem.label}
             </h1>
+
+            <div className="relative hidden md:block">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]" />
+              <input
+                type="text"
+                value={quickQuery}
+                onChange={(e) => setQuickQuery(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
+                placeholder="Jump to page..."
+                aria-label="Jump to page"
+                className="h-8 w-48 rounded-lg border border-[#E6E8F2] bg-[#FAFAFF] pl-8 pr-3 text-xs text-[#15162B] placeholder:text-[#94A3B8] focus:w-60 focus:border-[#635BFF] focus:bg-white focus:outline-none transition-all"
+              />
+              {searchFocused && searchMatches.length > 0 && (
+                <div className="absolute left-0 top-9 z-50 w-56 rounded-xl border border-[#E6E8F2] bg-white p-1.5 shadow-lg">
+                  {searchMatches.map((m) => {
+                    const Icon = m.icon;
+                    return (
+                      <button
+                        key={m.to}
+                        type="button"
+                        onMouseDown={() => {
+                          navigate(m.to);
+                          setQuickQuery('');
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[#15162B] hover:bg-[#F1EEFF] hover:text-[#635BFF]"
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5">

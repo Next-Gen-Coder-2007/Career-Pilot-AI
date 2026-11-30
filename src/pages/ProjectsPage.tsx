@@ -33,6 +33,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ProjectWorkspaceModal } from '@/components/projects/ProjectWorkspaceModal';
 import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog';
+import { StatCard } from '@/components/ui/stat-card';
 
 function getChecklistStats(project: ProjectRecommendationDTO): {
   total: number;
@@ -329,39 +330,34 @@ export function ProjectsPage() {
 
       {/* Telemetry Strip */}
       {projects.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-[#71717A]">Portfolio Builds</p>
-              <p className="mt-1 tabular-nums text-2xl font-semibold text-[#18181B]">
-                {telemetry.total}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-[#71717A]">In Progress</p>
-              <p className="mt-1 tabular-nums text-2xl font-semibold text-[#635BFF]">
-                {telemetry.inProgress}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-[#71717A]">Completed</p>
-              <p className="mt-1 tabular-nums text-2xl font-semibold text-[#16A34A]">
-                {telemetry.completed}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-[#71717A]">Skills Verified</p>
-              <p className="mt-1 tabular-nums text-2xl font-semibold text-[#18181B]">
-                {telemetry.verifiedSkillsCount}
-              </p>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            label="Portfolio Builds"
+            value={telemetry.total}
+            tone="indigo"
+            icon={Layers}
+            onClick={() => setStatusFilter('all')}
+          />
+          <StatCard
+            label="In Progress"
+            value={telemetry.inProgress}
+            tone="cyan"
+            icon={FolderGit2}
+            onClick={() => setStatusFilter('in_progress')}
+          />
+          <StatCard
+            label="Completed"
+            value={telemetry.completed}
+            tone="emerald"
+            icon={CheckCircle2}
+            onClick={() => setStatusFilter('completed')}
+          />
+          <StatCard
+            label="Skills Verified"
+            value={telemetry.verifiedSkillsCount}
+            tone="amber"
+            icon={Sparkles}
+          />
         </div>
       )}
 

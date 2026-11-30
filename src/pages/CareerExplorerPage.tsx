@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
+import { InteractiveSurface } from '@/components/ui/motion-primitives';
 
 export function CareerExplorerPage() {
   const navigate = useNavigate();
@@ -62,14 +63,14 @@ export function CareerExplorerPage() {
           {filteredRoles.map((role) => {
             const isSelected = role.slug === targetRoleSlug;
             return (
-              <Card
-                key={role.slug}
-                className={
-                  isSelected
-                    ? 'border-[#635BFF] ring-1 ring-[#635BFF]/20'
-                    : 'transition-colors hover:border-[#CBD5E1]'
-                }
-              >
+              <InteractiveSurface key={role.slug}>
+                <Card
+                  className={
+                    isSelected
+                      ? 'h-full border-[#635BFF] ring-2 ring-[#635BFF]/20'
+                      : 'h-full transition-colors hover:border-[#635BFF]/40'
+                  }
+                >
                 <CardHeader>
                   <div className="flex items-start justify-between gap-2">
                     <CardTitle>{role.title}</CardTitle>
@@ -110,6 +111,7 @@ export function CareerExplorerPage() {
                   </div>
                 </CardContent>
               </Card>
+              </InteractiveSurface>
             );
           })}
         </div>

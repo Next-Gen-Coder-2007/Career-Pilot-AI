@@ -1,7 +1,7 @@
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -41,38 +41,47 @@ export function AssessmentTrendChart({
         ) : (
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={history} margin={{ top: 8, right: 16, left: -16, bottom: 4 }}>
-                <CartesianGrid stroke="#E8EAF0" strokeDasharray="3 3" vertical={false} />
+              <AreaChart data={history} margin={{ top: 8, right: 16, left: -16, bottom: 4 }}>
+                <defs>
+                  <linearGradient id="scoreAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#635BFF" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#22D3EE" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="#E6E8F2" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="dateLabel"
-                  tick={{ fill: '#71717A', fontSize: 12 }}
-                  axisLine={{ stroke: '#E8EAF0' }}
+                  tick={{ fill: '#646881', fontSize: 12 }}
+                  axisLine={{ stroke: '#E6E8F2' }}
                   tickLine={false}
                 />
                 <YAxis
                   domain={[0, 100]}
-                  tick={{ fill: '#71717A', fontSize: 12 }}
+                  tick={{ fill: '#646881', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#E8EAF0',
-                    borderRadius: '8px',
+                    backgroundColor: '#15162B',
+                    borderColor: '#2A2C4E',
+                    borderRadius: '12px',
+                    color: '#F8FAFC',
                     fontSize: '12px',
                   }}
+                  itemStyle={{ color: '#22D3EE' }}
                 />
-                <Line
+                <Area
                   type="monotone"
                   dataKey="score"
                   name="Assessment Score"
                   stroke="#635BFF"
-                  strokeWidth={2}
-                  dot={{ r: 4, fill: '#635BFF' }}
-                  activeDot={{ r: 6 }}
+                  strokeWidth={2.5}
+                  fill="url(#scoreAreaGrad)"
+                  dot={{ r: 4, fill: '#635BFF', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: '#22D3EE', stroke: '#FFFFFF', strokeWidth: 2 }}
                 />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         )}

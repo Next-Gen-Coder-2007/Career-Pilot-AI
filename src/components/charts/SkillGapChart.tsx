@@ -83,16 +83,19 @@ export function SkillGapChart({ skillGaps, roleTitle }: SkillGapChartProps) {
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#E8EAF0',
-                    borderRadius: '8px',
+                    backgroundColor: '#15162B',
+                    borderColor: '#2A2C4E',
+                    borderRadius: '12px',
+                    color: '#F8FAFC',
                     fontSize: '12px',
-                    boxShadow: '0 4px 12px rgba(16,24,40,0.06)',
+                    boxShadow: '0 10px 24px rgba(21,22,43,0.25)',
                   }}
+                  itemStyle={{ color: '#F8FAFC' }}
+                  labelStyle={{ color: '#22D3EE', fontWeight: 600 }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="Current" fill="#635BFF" radius={[4, 4, 0, 0]} maxBarSize={32} />
-                <Bar dataKey="Required" fill="#CBD5E1" radius={[4, 4, 0, 0]} maxBarSize={32} />
+                <Bar dataKey="Current" fill="#635BFF" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                <Bar dataKey="Required" fill="#22C55E" fillOpacity={0.35} radius={[6, 6, 0, 0]} maxBarSize={32} />
               </BarChart>
             ) : (
               <RadarChart data={data} outerRadius="72%">

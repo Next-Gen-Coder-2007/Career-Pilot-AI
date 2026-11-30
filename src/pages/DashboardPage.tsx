@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  Award,
   Clock,
+  Flame,
   FolderGit2,
   Map,
   Plus,
@@ -16,6 +18,7 @@ import {
   StaggerContainer,
   StaggerItem,
 } from '@/components/ui/motion-primitives';
+import { StatCard } from '@/components/ui/stat-card';
 import { useCareerPilot } from '@/context/CareerPilotContext';
 import {
   fetchDashboardSnapshot,
@@ -242,6 +245,57 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Vibrant Interactive KPI Strip */}
+      <StaggerContainer className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerItem>
+          <StatCard
+            label="Career Readiness"
+            value={readiness.overallScore}
+            suffix="%"
+            pill={`${readiness.metCompetencies}/${readiness.totalCompetencies} verified`}
+            subtitle="Evidence-weighted score"
+            tone="indigo"
+            icon={Award}
+            onClick={() => navigate('/assessment')}
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <StatCard
+            label="Milestones Done"
+            value={completedMilestones}
+            suffix={`/${milestones.length}`}
+            pill={`${snapshot?.completedTasksCount ?? 0} tasks`}
+            subtitle="3-phase learning roadmap"
+            tone="emerald"
+            icon={Map}
+            onClick={() => navigate('/roadmap')}
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <StatCard
+            label="Priority Skill Gaps"
+            value={priorityGaps.length}
+            pill={priorityGaps.length === 0 ? 'On Track' : 'Action Needed'}
+            subtitle="Critical & moderate gaps"
+            tone="amber"
+            icon={Flame}
+            onClick={() => navigate('/skill-gaps')}
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <StatCard
+            label="Weekly Study Logged"
+            value={weeklyLogged}
+            suffix="h"
+            pill={`Goal ${weeklyHours}h`}
+            subtitle="Logged across builds & prep"
+            tone="cyan"
+            icon={Clock}
+            onClick={() => navigate('/progress')}
+          />
+        </StaggerItem>
+      </StaggerContainer>
 
       {/* Signature Connected Career Journey */}
       <CareerJourneyStepper
