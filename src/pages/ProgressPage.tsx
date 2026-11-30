@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, Plus } from 'lucide-react';
+import { Award, Clock, Flame, Plus, Target } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCareerPilot } from '@/context/CareerPilotContext';
 import { notify } from '@/lib/feedback';
@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { StatCard } from '@/components/ui/stat-card';
 import { AssessmentTrendChart } from '@/components/charts/AssessmentTrendChart';
 
 export function ProgressPage() {
@@ -105,6 +106,39 @@ export function ProgressPage() {
         <Button size="sm" onClick={() => setLogDialogOpen(true)}>
           <Plus className="h-4 w-4" /> Log Study Hours
         </Button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Logged This Week"
+          value={snapshot?.weeklyHoursLogged ?? 0}
+          suffix="h"
+          pill={`Goal ${weeklyHours}h`}
+          tone="cyan"
+          icon={Clock}
+          onClick={() => setLogDialogOpen(true)}
+        />
+        <StatCard
+          label="Assessments Done"
+          value={snapshot?.completedAssessmentsCount ?? 0}
+          tone="indigo"
+          icon={Award}
+          onClick={() => navigate('/assessment')}
+        />
+        <StatCard
+          label="Milestones Done"
+          value={snapshot?.milestones.filter((m) => m.status === 'completed').length ?? 0}
+          suffix={`/${snapshot?.milestones.length ?? 0}`}
+          tone="emerald"
+          icon={Target}
+          onClick={() => navigate('/roadmap')}
+        />
+        <StatCard
+          label="Study Sessions"
+          value={logs.length}
+          tone="amber"
+          icon={Flame}
+        />
       </div>
 
       <AssessmentTrendChart

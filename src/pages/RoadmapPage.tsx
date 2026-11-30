@@ -29,6 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
+import { StatCard } from '@/components/ui/stat-card';
 
 export function RoadmapPage() {
   const { user } = useAuth();
@@ -173,18 +174,18 @@ export function RoadmapPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[#18181B]">
+          <h2 className="text-2xl font-semibold tracking-tight text-[#15162B]">
             {role.title} Learning Roadmap
           </h2>
-          <p className="mt-1 text-sm text-[#71717A]">
+          <p className="mt-1 text-sm text-[#646881]">
             {milestones.length > 0 ? (
               <>
-                <span className="tabular-nums font-medium text-[#18181B]">{totalHours} hrs</span> total ·{' '}
-                <span className="tabular-nums font-medium text-[#18181B]">{remainingHours} hrs</span> remaining ·{' '}
-                <span className="tabular-nums font-medium text-[#18181B]">~{totalWeeks} weeks</span> at{' '}
+                <span className="tabular-nums font-medium text-[#15162B]">{totalHours} hrs</span> total ·{' '}
+                <span className="tabular-nums font-medium text-[#15162B]">{remainingHours} hrs</span> remaining ·{' '}
+                <span className="tabular-nums font-medium text-[#15162B]">~{totalWeeks} weeks</span> at{' '}
                 {weeklyHours} hrs/week
               </>
             ) : (
@@ -204,6 +205,41 @@ export function RoadmapPage() {
           </Button>
         )}
       </div>
+
+      {milestones.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            label="Completion"
+            value={completionPct}
+            suffix="%"
+            pill={`${completedCount}/${milestones.length}`}
+            tone="indigo"
+            icon={CheckCircle2}
+          />
+          <StatCard
+            label="Total Study Hours"
+            value={totalHours}
+            suffix="h"
+            tone="cyan"
+            icon={Clock}
+          />
+          <StatCard
+            label="Hours Remaining"
+            value={remainingHours}
+            suffix="h"
+            tone="amber"
+            icon={Compass}
+          />
+          <StatCard
+            label="Estimated Timeline"
+            value={totalWeeks}
+            suffix=" wks"
+            pill={`${weeklyHours}h/wk`}
+            tone="emerald"
+            icon={BookOpen}
+          />
+        </div>
+      )}
 
       {milestones.length === 0 ? (
         <EmptyState

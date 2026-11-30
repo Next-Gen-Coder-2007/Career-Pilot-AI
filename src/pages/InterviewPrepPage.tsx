@@ -78,34 +78,50 @@ export function InterviewPrepPage() {
   const activeQuestion = questions[activeIndex];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[#18181B]">
-            Interview Preparation
-          </h2>
-          <p className="mt-1 text-sm text-[#71717A]">
-            Structured mock interview practice tailored to{' '}
-            <span className="font-medium text-[#18181B]">{role.title}</span>.
-          </p>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div className="bg-grain-subtle relative overflow-hidden rounded-2xl bg-[#15162B] p-6 text-white shadow-[0_18px_48px_-20px_rgba(21,22,43,0.55)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-[#635BFF]/30 blur-[70px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-[#22D3EE]/20 blur-[70px]"
+        />
+        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <Badge className="border-white/15 bg-white/10 text-[#22D3EE]">
+              AI Interview Simulator
+            </Badge>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+              Interview Preparation
+            </h2>
+            <p className="mt-1 text-sm text-[#CBD5E1]">
+              Structured mock interview practice tailored to{' '}
+              <span className="font-semibold text-white">{role.title}</span>.
+            </p>
+          </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-[#E8EAF0] bg-white p-1">
-          {(['technical', 'system_design', 'behavioral'] as const).map((area) => (
-            <Button
-              key={area}
-              size="sm"
-              variant={focusArea === area ? 'primary' : 'ghost'}
-              className="h-7 px-2.5 text-xs capitalize"
-              onClick={() => {
-                setFocusArea(area);
-                setQuestions([]);
-                setEvaluation(null);
-              }}
-            >
-              {area.replace('_', ' ')}
-            </Button>
-          ))}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 p-1 backdrop-blur-sm">
+            {(['technical', 'system_design', 'behavioral'] as const).map((area) => (
+              <button
+                key={area}
+                type="button"
+                onClick={() => {
+                  setFocusArea(area);
+                  setQuestions([]);
+                  setEvaluation(null);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-all ${
+                  focusArea === area
+                    ? 'bg-white text-[#15162B] shadow-sm'
+                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                {area.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

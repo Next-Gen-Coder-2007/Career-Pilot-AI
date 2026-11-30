@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BrainCircuit, Sparkles } from 'lucide-react';
+import { ArrowRight, Award, BrainCircuit, Flame, Layers, Sparkles } from 'lucide-react';
 import { notify } from '@/lib/feedback';
 import { useCareerPilot } from '@/context/CareerPilotContext';
 import { analyzeCareerIntelligence } from '@/services/career-intelligence.service';
@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { StatCard } from '@/components/ui/stat-card';
 import { SkillGapChart } from '@/components/charts/SkillGapChart';
 import { SkillComparisonPanel } from '@/components/features/career/SkillComparisonPanel';
 
@@ -33,16 +34,20 @@ export function CareerIntelligencePage() {
     notify.success('Career intelligence analysis updated');
   };
 
+  const criticalCount = skillGaps.filter((g) => g.gapSeverity === 'critical').length;
+  const moderateCount = skillGaps.filter((g) => g.gapSeverity === 'moderate').length;
+  const readyCount = skillGaps.filter((g) => g.gapSeverity === 'none').length;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[#18181B]">
+          <h2 className="text-2xl font-semibold tracking-tight text-[#15162B]">
             Career Intelligence &amp; Skill Gaps
           </h2>
-          <p className="mt-1 text-sm text-[#71717A]">
+          <p className="mt-1 text-sm text-[#646881]">
             Explainable competency analysis for{' '}
-            <span className="font-medium text-[#18181B]">{role.title}</span> ({readiness.overallScore}% verified readiness).
+            <span className="font-medium text-[#15162B]">{role.title}</span> ({readiness.overallScore}% verified readiness).
           </p>
         </div>
 
@@ -55,6 +60,36 @@ export function CareerIntelligencePage() {
             {analysis ? 'Refresh AI Insights' : 'Generate AI Career Insights'}
           </Button>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Role Readiness"
+          value={readiness.overallScore}
+          suffix="%"
+          tone="indigo"
+          icon={Award}
+          onClick={() => navigate('/assessment')}
+        />
+        <StatCard
+          label="Benchmarks Met"
+          value={readyCount}
+          suffix={`/${skillGaps.length}`}
+          tone="emerald"
+          icon={Layers}
+        />
+        <StatCard
+          label="Critical Gaps"
+          value={criticalCount}
+          tone="rose"
+          icon={Flame}
+        />
+        <StatCard
+          label="Moderate Gaps"
+          value={moderateCount}
+          tone="amber"
+          icon={BrainCircuit}
+        />
       </div>
 
       <SkillGapChart skillGaps={skillGaps} roleTitle={role.title} />
