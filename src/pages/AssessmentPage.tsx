@@ -332,6 +332,10 @@ export function AssessmentPage() {
             void enterFullscreen();
           }}
           onStartNew={() => handleStartNew()}
+          onViewHistoryRecord={(record) => {
+            setResults(record);
+            setPhase('results');
+          }}
         />
       )}
 

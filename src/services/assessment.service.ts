@@ -392,24 +392,107 @@ export async function gradeAssessment(
     }
 
     const g = aiRes.data;
-    const roundedScore = Math.max(0, Math.min(100, Math.round(g.overallScore)));
+    const aiEvalMap = new Map<string, QuestionEvaluation>();
+    for (const qe of g.questionEvaluations) {
+      aiEvalMap.set(qe.questionId, qe);
+    }
+
+    const normalizedEvals: QuestionEvaluation[] = assessment.questions.map((q) => {
+      const studentAnswer = (answerMap.get(q.id) ?? '').trim();
+      const aiQe = aiEvalMap.get(q.id);
+      const refAnswer = q.correctAnswer ?? q.evaluationCriteria ?? '';
+      const refExplanation = aiQe?.explanation || q.explanation || '';
+
+      if (!studentAnswer) {
+        return {
+          questionId: q.id,
+          skillName: q.skillName,
+          status: 'unanswered',
+          score: 0,
+          proficiencyLevel: 'Beginner',
+          submittedAnswer: '',
+          correctAnswer: refAnswer || undefined,
+          aiFeedback: 'No answer was submitted for this question.',
+          explanation: refExplanation,
+        };
+      }
+
+      if (q.type === 'multiple_choice' && q.correctAnswer) {
+        const isCorrect =
+          studentAnswer.toLowerCase() === q.correctAnswer.trim().toLowerCase();
+        return {
+          questionId: q.id,
+          skillName: q.skillName,
+          status: isCorrect ? 'correct' : 'incorrect',
+          score: isCorrect ? 100 : 0,
+          proficiencyLevel: isCorrect ? 'Advanced' : 'Beginner',
+          submittedAnswer: studentAnswer,
+          correctAnswer: q.correctAnswer,
+          aiFeedback:
+            aiQe?.aiFeedback ||
+            (isCorrect
+              ? 'Exact match with the expected technical solution.'
+              : `Selected "${studentAnswer}", whereas "${q.correctAnswer}" is the accurate choice.`),
+          explanation: refExplanation,
+        };
+      }
+
+      const clampedScore = Math.max(0, Math.min(100, Math.round(aiQe?.score ?? 0)));
+      const derivedStatus: QuestionEvaluation['status'] =
+        clampedScore >= 80 ? 'correct' : clampedScore >= 40 ? 'partial' : 'incorrect';
+      const derivedTier: ProficiencyTier =
+        clampedScore >= 85
+          ? 'Advanced'
+          : clampedScore >= 65
+            ? 'Intermediate'
+            : clampedScore >= 40
+              ? 'Developing'
+              : 'Beginner';
+
+      return {
+        questionId: q.id,
+        skillName: q.skillName,
+        status: aiQe?.status ?? derivedStatus,
+        score: clampedScore,
+        proficiencyLevel: aiQe?.proficiencyLevel ?? derivedTier,
+        submittedAnswer: studentAnswer,
+        correctAnswer: refAnswer || undefined,
+        aiFeedback: aiQe?.aiFeedback ?? 'Evaluated against role rubric.',
+        explanation: refExplanation,
+      };
+    });
+
+    const roundedScore =
+      normalizedEvals.length > 0
+        ? Math.round(
+            normalizedEvals.reduce((sum, item) => sum + item.score, 0) / normalizedEvals.length
+          )
+        : 0;
+    const derivedProficiency: ProficiencyTier =
+      roundedScore >= 85
+        ? 'Advanced'
+        : roundedScore >= 65
+          ? 'Intermediate'
+          : roundedScore >= 40
+            ? 'Developing'
+            : 'Beginner';
     const now = new Date().toISOString();
 
     await updateDoc(assessmentRef, {
       status: 'completed',
       answers,
       overallScore: roundedScore,
-      proficiencyLevel: g.proficiencyLevel,
+      proficiencyLevel: derivedProficiency,
       strengths: g.strengths,
       weaknesses: g.weaknesses,
       improvementTopics: g.improvementTopics,
-      questionEvaluations: g.questionEvaluations,
+      questionEvaluations: normalizedEvals,
       feedbackSummary: g.feedbackSummary,
       completedAt: now,
     });
 
     const batch = writeBatch(db);
-    for (const qe of g.questionEvaluations) {
+    for (const qe of normalizedEvals) {
       if (qe.status === 'unanswered') continue;
       const sid = qe.skillName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const skillRef = doc(db, 'users', user.uid, 'skills', sid);
@@ -440,12 +523,12 @@ export async function gradeAssessment(
         answers,
         overallScore: roundedScore,
         readinessScore: roundedScore,
-        proficiencyLevel: g.proficiencyLevel,
+        proficiencyLevel: derivedProficiency,
         strengths: g.strengths,
         weaknesses: g.weaknesses,
         improvementTopics: g.improvementTopics,
         feedbackSummary: g.feedbackSummary,
-        questionEvaluations: g.questionEvaluations,
+        questionEvaluations: normalizedEvals,
         completedAt: now,
       },
       error: null,
@@ -470,6 +553,7 @@ export interface AssessmentHistoryItem {
   proficiencyLevel?: ProficiencyTier;
   completedAt: string | null;
   questionCount: number;
+  fullRecord: EvaluateAssessmentResponse;
 }
 
 export async function fetchUserAssessments(userId: string): Promise<
@@ -515,6 +599,39 @@ export async function fetchUserAssessments(userId: string): Promise<
         })
     );
 
+    const toCompletedRecord = (
+      r: AssessmentDoc & { mode?: AssessmentMode }
+    ): EvaluateAssessmentResponse => {
+      const qMap = new Map(r.questions.map((item) => [item.id, item]));
+      const aMap = new Map(
+        (r.answers ?? []).map((ans) => [ans.questionId, ans.selectedOption ?? ans.shortAnswer ?? ''])
+      );
+      const enrichedEvals = (r.questionEvaluations ?? []).map((qe) => {
+        const q = qMap.get(qe.questionId);
+        return {
+          ...qe,
+          submittedAnswer: qe.submittedAnswer ?? aMap.get(qe.questionId) ?? '',
+          correctAnswer: qe.correctAnswer ?? q?.correctAnswer ?? q?.evaluationCriteria ?? undefined,
+        };
+      });
+      return {
+        assessmentId: r.id,
+        status: 'completed',
+        mode: r.mode,
+        questions: r.questions.map(toPublicQuestion),
+        answers: r.answers ?? [],
+        overallScore: r.overallScore ?? 0,
+        readinessScore: r.overallScore ?? 0,
+        proficiencyLevel: r.proficiencyLevel,
+        strengths: r.strengths,
+        weaknesses: r.weaknesses,
+        improvementTopics: r.improvementTopics,
+        feedbackSummary: r.feedbackSummary ?? undefined,
+        questionEvaluations: enrichedEvals,
+        completedAt: r.completedAt ?? undefined,
+      };
+    };
+
     const inProgressRow = rows.find((r) => r.status === 'in_progress') ?? null;
     const completedRows = rows.filter((r) => r.status === 'completed');
     const completedRow = completedRows[0] ?? null;
@@ -533,24 +650,7 @@ export async function fetchUserAssessments(userId: string): Promise<
               flaggedIds: inProgressRow.flaggedIds ?? [],
             }
           : null,
-        latestCompleted: completedRow
-          ? {
-              assessmentId: completedRow.id,
-              status: 'completed',
-              mode: completedRow.mode,
-              questions: completedRow.questions.map(toPublicQuestion),
-              answers: completedRow.answers ?? [],
-              overallScore: completedRow.overallScore ?? 0,
-              readinessScore: completedRow.overallScore ?? 0,
-              proficiencyLevel: completedRow.proficiencyLevel,
-              strengths: completedRow.strengths,
-              weaknesses: completedRow.weaknesses,
-              improvementTopics: completedRow.improvementTopics,
-              feedbackSummary: completedRow.feedbackSummary ?? undefined,
-              questionEvaluations: completedRow.questionEvaluations ?? [],
-              completedAt: completedRow.completedAt ?? undefined,
-            }
-          : null,
+        latestCompleted: completedRow ? toCompletedRecord(completedRow) : null,
         history: completedRows.map((r) => ({
           assessmentId: r.id,
           roleSlug: r.roleSlug,
@@ -559,6 +659,7 @@ export async function fetchUserAssessments(userId: string): Promise<
           proficiencyLevel: r.proficiencyLevel,
           completedAt: r.completedAt ?? null,
           questionCount: r.questions?.length ?? 0,
+          fullRecord: toCompletedRecord(r),
         })),
       },
       error: null,

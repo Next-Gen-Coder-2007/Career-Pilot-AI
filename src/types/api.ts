@@ -124,6 +124,8 @@ export interface QuestionEvaluation {
   status: 'correct' | 'partial' | 'incorrect' | 'unanswered';
   score: number;
   proficiencyLevel: ProficiencyTier;
+  submittedAnswer?: string;
+  correctAnswer?: string;
   aiFeedback: string;
   explanation: string;
 }

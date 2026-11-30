@@ -337,12 +337,24 @@ export function AssessmentResults({
                       <CodeBlock code={originalQuestion.codeSnippet} compact />
                     )}
 
-                    {submittedAnswer !== undefined && (
-                      <div className="rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] px-3.5 py-2.5 text-xs">
-                        <span className="font-semibold text-[#52525B]">Your Answer: </span>
-                        <span className="text-[#18181B]">
-                          {submittedAnswer.trim() ? submittedAnswer : 'No response submitted'}
-                        </span>
+                    {(submittedAnswer !== undefined || qe.submittedAnswer !== undefined || qe.correctAnswer) && (
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div className="rounded-lg border border-[#E6E8F2] bg-[#FAFAFF] px-3.5 py-2.5 text-xs">
+                          <span className="font-semibold text-[#52525B]">Your Answer: </span>
+                          <span className="text-[#15162B]">
+                            {(submittedAnswer ?? qe.submittedAnswer ?? '').trim()
+                              ? (submittedAnswer ?? qe.submittedAnswer)
+                              : 'No response submitted'}
+                          </span>
+                        </div>
+                        {qe.correctAnswer && (
+                          <div className="rounded-lg border border-[#16A34A]/25 bg-[#16A34A]/5 px-3.5 py-2.5 text-xs">
+                            <span className="font-semibold text-[#16A34A]">
+                              Correct / Expected Answer:{' '}
+                            </span>
+                            <span className="text-[#15162B]">{qe.correctAnswer}</span>
+                          </div>
+                        )}
                       </div>
                     )}
 

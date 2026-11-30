@@ -4,6 +4,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
+  orderBy,
+  query,
   updateDoc,
 } from 'firebase/firestore';
 import { Schema } from 'firebase/ai';
@@ -237,6 +240,16 @@ export interface InterviewTurnMessage {
   codeSubmission?: string;
 }
 
+export interface InterviewQuestionBreakdown {
+  question: string;
+  candidateResponse: string;
+  codeSubmission?: string;
+  idealAnswer: string;
+  feedback: string;
+  score: number;
+  status: 'strong' | 'partial' | 'weak' | 'skipped';
+}
+
 export interface FinalInterviewReport {
   overallScore: number;
   verdict: 'Strong Hire' | 'Hire' | 'Lean Hire' | 'Needs Practice';
@@ -248,6 +261,7 @@ export interface FinalInterviewReport {
   strengths: string[];
   improvements: string[];
   nextSteps: string[];
+  questionBreakdowns?: InterviewQuestionBreakdown[];
 }
 
 function validateTurnReply(raw: unknown): {
@@ -296,6 +310,34 @@ function validateFinalReport(raw: unknown): FinalInterviewReport | null {
     ? (obj.verdict as FinalInterviewReport['verdict'])
     : 'Needs Practice';
 
+  const rawBreakdowns = Array.isArray(obj.questionBreakdowns) ? obj.questionBreakdowns : [];
+  const questionBreakdowns: InterviewQuestionBreakdown[] = rawBreakdowns
+    .filter((b): b is Record<string, unknown> => Boolean(b && typeof b === 'object'))
+    .map((b) => {
+      const s = clamp(b.score);
+      const st =
+        b.status === 'strong' || b.status === 'partial' || b.status === 'weak' || b.status === 'skipped'
+          ? b.status
+          : s >= 80
+            ? 'strong'
+            : s >= 45
+              ? 'partial'
+              : s > 0
+                ? 'weak'
+                : 'skipped';
+      return {
+        question: String(b.question ?? ''),
+        candidateResponse: String(b.candidateResponse ?? ''),
+        ...(typeof b.codeSubmission === 'string' && b.codeSubmission.trim()
+          ? { codeSubmission: b.codeSubmission }
+          : {}),
+        idealAnswer: String(b.idealAnswer ?? ''),
+        feedback: String(b.feedback ?? ''),
+        score: s,
+        status: st,
+      };
+    });
+
   return {
     overallScore: clamp(obj.overallScore),
     verdict: validVerdict,
@@ -307,6 +349,7 @@ function validateFinalReport(raw: unknown): FinalInterviewReport | null {
     strengths: obj.strengths.map(String),
     improvements: obj.improvements.map(String),
     nextSteps: Array.isArray(obj.nextSteps) ? obj.nextSteps.map(String) : [],
+    questionBreakdowns,
   };
 }
 
@@ -541,6 +584,20 @@ export async function finalizeLiveInterview(
 
   try {
     const roleDef = getRoleBySlug(targetRoleSlug as SupportedRoleSlug);
+    const qaPairs: Array<{ question: string; candidateResponse: string; codeSubmission?: string }> = [];
+    for (let i = 0; i < transcript.length; i++) {
+      if (transcript[i].role === 'interviewer') {
+        const nextMsg = transcript[i + 1];
+        if (nextMsg && nextMsg.role === 'candidate') {
+          qaPairs.push({
+            question: transcript[i].content,
+            candidateResponse: nextMsg.content,
+            ...(nextMsg.codeSubmission ? { codeSubmission: nextMsg.codeSubmission } : {}),
+          });
+        }
+      }
+    }
+
     const reportSchema = Schema.object({
       properties: {
         overallScore: Schema.number(),
@@ -555,16 +612,31 @@ export async function finalizeLiveInterview(
         strengths: Schema.array({ items: Schema.string() }),
         improvements: Schema.array({ items: Schema.string() }),
         nextSteps: Schema.array({ items: Schema.string() }),
+        questionBreakdowns: Schema.array({
+          items: Schema.object({
+            properties: {
+              question: Schema.string(),
+              candidateResponse: Schema.string(),
+              idealAnswer: Schema.string(),
+              feedback: Schema.string(),
+              score: Schema.number(),
+              status: Schema.enumString({ enum: ['strong', 'partial', 'weak', 'skipped'] }),
+            },
+          }),
+        }),
       },
     });
 
     const aiRes = await generateStructuredAI<FinalInterviewReport>({
-      systemInstruction: `You are a Principal Hiring Committee Bar-Raiser evaluating a full ${focusArea.replace('_', ' ')} interview transcript for "${roleDef.title}".
-Score strictly and honestly (0-100) based ONLY on the candidate's actual answers in the transcript. Never inflate scores if answers were brief or vague.`,
+      systemInstruction: `You are a Principal Hiring Committee Bar-Raiser evaluating a full ${focusArea.replace('_', ' ')} interview for "${roleDef.title}".
+Evaluate EVERY Q&A pair in qaPairs strictly and fairly:
+- Score 0-25 for off-topic, empty, or incorrect answers; 40-70 for partial answers missing trade-offs/edge cases; 75-100 only for technically accurate, thorough answers.
+- For each Q&A pair, provide a concrete "idealAnswer" (what a strong engineer would say/code) and specific "feedback" explaining what was right or missing.
+- Never inflate scores.`,
       prompt: JSON.stringify({
         roleTitle: roleDef.title,
         focusArea,
-        transcript: transcript.map((m) => ({ role: m.role, content: m.content })),
+        qaPairs,
       }),
       responseSchema: reportSchema,
       validator: validateFinalReport,
@@ -582,12 +654,47 @@ Score strictly and honestly (0-100) based ONLY on the candidate's actual answers
       };
     }
 
+    // Deterministic overallScore & verdict from per-question evaluations
+    const breakdowns = (aiRes.data.questionBreakdowns ?? []).map((b, idx) => ({
+      ...b,
+      question: b.question || qaPairs[idx]?.question || `Question ${idx + 1}`,
+      candidateResponse: b.candidateResponse || qaPairs[idx]?.candidateResponse || '',
+      ...(qaPairs[idx]?.codeSubmission ? { codeSubmission: qaPairs[idx].codeSubmission } : {}),
+    }));
+
+    const deterministicScore =
+      breakdowns.length > 0
+        ? Math.round(breakdowns.reduce((sum, b) => sum + b.score, 0) / breakdowns.length)
+        : Math.round(
+            (aiRes.data.technicalDepth +
+              aiRes.data.problemSolving +
+              aiRes.data.communicationClarity +
+              aiRes.data.architectureAndTradeoffs) /
+              4
+          );
+
+    const deterministicVerdict: FinalInterviewReport['verdict'] =
+      deterministicScore >= 85
+        ? 'Strong Hire'
+        : deterministicScore >= 70
+          ? 'Hire'
+          : deterministicScore >= 50
+            ? 'Lean Hire'
+            : 'Needs Practice';
+
+    const finalReport: FinalInterviewReport = {
+      ...aiRes.data,
+      overallScore: deterministicScore,
+      verdict: deterministicVerdict,
+      questionBreakdowns: breakdowns,
+    };
+
     await updateDoc(doc(db, 'users', user.uid, 'interviewSessions', sessionId), {
-      report: aiRes.data,
+      report: finalReport,
       completedAt: new Date().toISOString(),
     });
 
-    return { success: true, data: aiRes.data, error: null };
+    return { success: true, data: finalReport, error: null };
   } catch (err) {
     return {
       success: false,
@@ -595,6 +702,56 @@ Score strictly and honestly (0-100) based ONLY on the candidate's actual answers
       error: {
         code: 'INTERNAL_ERROR',
         message: err instanceof Error ? err.message : 'Failed to finalize interview.',
+      },
+    };
+  }
+}
+
+export interface InterviewHistoryItem {
+  sessionId: string;
+  roleSlug: string;
+  focusArea: InterviewFocusArea;
+  completedAt: string;
+  report: FinalInterviewReport;
+}
+
+export async function fetchInterviewHistory(
+  userId: string
+): Promise<ApiResponse<InterviewHistoryItem[]>> {
+  if (!isFirebaseConfigured) return { success: true, data: [], error: null };
+  try {
+    const q = query(
+      collection(db, 'users', userId, 'interviewSessions'),
+      orderBy('createdAt', 'desc'),
+      limit(10)
+    );
+    const snap = await getDocs(q);
+    const items: InterviewHistoryItem[] = [];
+    for (const d of snap.docs) {
+      const data = d.data() as {
+        roleSlug?: string;
+        focusArea?: InterviewFocusArea;
+        completedAt?: string;
+        report?: FinalInterviewReport | null;
+      };
+      if (data.report && data.completedAt) {
+        items.push({
+          sessionId: d.id,
+          roleSlug: data.roleSlug ?? 'software-engineer',
+          focusArea: data.focusArea ?? 'technical',
+          completedAt: data.completedAt,
+          report: data.report,
+        });
+      }
+    }
+    return { success: true, data: items, error: null };
+  } catch (err) {
+    return {
+      success: false,
+      data: null,
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: err instanceof Error ? err.message : 'Failed to load interview history.',
       },
     };
   }

@@ -21,14 +21,17 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { notify } from '@/lib/feedback';
+import { useAuth } from '@/hooks/useAuth';
 import { useCareerPilot } from '@/context/CareerPilotContext';
 import {
   evaluateInterviewAnswer,
+  fetchInterviewHistory,
   finalizeLiveInterview,
   generateInterviewQuestions,
   sendLiveInterviewTurn,
   startLiveInterviewSession,
   type FinalInterviewReport,
+  type InterviewHistoryItem,
   type InterviewTurnMessage,
 } from '@/services/interview.service';
 import type { InterviewEvaluationDTO, InterviewQuestionDTO } from '@/types/api';
@@ -70,9 +73,11 @@ function rankNaturalVoice(v: SpeechSynthesisVoice): number {
 }
 
 export function InterviewPrepPage() {
+  const { user } = useAuth();
   const { role } = useCareerPilot();
   const [simMode, setSimMode] = useState<'live' | 'drill'>('live');
   const [focusArea, setFocusArea] = useState<InterviewFocusArea>('technical');
+  const [interviewHistory, setInterviewHistory] = useState<InterviewHistoryItem[]>([]);
 
   // Live Interactive Voice/Chat/Code State
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
@@ -176,6 +181,19 @@ export function InterviewPrepPage() {
       setIsSpeaking(false);
     }
   };
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    fetchInterviewHistory(user.uid).then((res) => {
+      if (active && res.success && res.data) {
+        setInterviewHistory(res.data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -356,6 +374,10 @@ export function InterviewPrepPage() {
       }
       setFinalReport(res.data);
       setLiveSessionId(null);
+      if (user) {
+        const hist = await fetchInterviewHistory(user.uid);
+        if (hist.success && hist.data) setInterviewHistory(hist.data);
+      }
       await exitFullscreen();
       notify.success('Final interview scorecard ready');
     } catch {
@@ -536,9 +558,18 @@ export function InterviewPrepPage() {
                         Architecture &amp; Trade-offs: {finalReport.architectureAndTradeoffs}%
                       </CardDescription>
                     </div>
-                    <Button size="sm" onClick={handleStartLive} isLoading={liveBusy}>
-                      <RotateCcw className="h-4 w-4" /> Start New Interview
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setFinalReport(null)}
+                      >
+                        Past Interviews
+                      </Button>
+                      <Button size="sm" onClick={handleStartLive} isLoading={liveBusy}>
+                        <RotateCcw className="h-4 w-4" /> Start New Interview
+                      </Button>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-5">
@@ -569,15 +600,117 @@ export function InterviewPrepPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              {finalReport.questionBreakdowns && finalReport.questionBreakdowns.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-[15px] font-semibold text-[#15162B]">
+                    Question-by-Question Breakdown
+                  </h3>
+                  {finalReport.questionBreakdowns.map((item, idx) => (
+                    <Card key={`${idx}-${item.question.slice(0, 24)}`}>
+                      <CardContent className="space-y-3 p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#646881] tabular-nums">
+                            Question {idx + 1}
+                          </span>
+                          <Badge
+                            variant={
+                              item.status === 'strong'
+                                ? 'success'
+                                : item.status === 'partial'
+                                  ? 'primary'
+                                  : item.status === 'skipped'
+                                    ? 'warning'
+                                    : 'error'
+                            }
+                            className="capitalize tabular-nums"
+                          >
+                            {item.status} ({item.score}%)
+                          </Badge>
+                        </div>
+
+                        <p className="text-sm font-medium text-[#15162B]">{item.question}</p>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div className="rounded-lg border border-[#E6E8F2] bg-[#FAFAFF] p-3 text-xs">
+                            <span className="font-semibold text-[#646881]">Your Answer: </span>
+                            <span className="text-[#15162B]">
+                              {item.candidateResponse || 'No response recorded'}
+                            </span>
+                          </div>
+                          <div className="rounded-lg border border-[#16A34A]/25 bg-[#16A34A]/5 p-3 text-xs">
+                            <span className="font-semibold text-[#16A34A]">Ideal Answer: </span>
+                            <span className="text-[#15162B]">{item.idealAnswer}</span>
+                          </div>
+                        </div>
+
+                        {item.codeSubmission && (
+                          <CodeBlock code={item.codeSubmission} compact />
+                        )}
+
+                        <p className="text-xs leading-relaxed text-[#646881]">
+                          <span className="font-semibold text-[#15162B]">Interviewer Feedback: </span>
+                          {item.feedback}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
-            <EmptyState
-              icon={Bot}
-              title={`Launch Fullscreen ${focusArea.replace('_', ' ')} AI Interview`}
-              description="Enters a distraction-free fullscreen interview room where the AI speaks naturally, asks you to explain, write, or code solutions, and grades your complete session."
-              actionLabel={liveBusy ? 'Connecting Interviewer...' : 'Enter Fullscreen Interview'}
-              onAction={handleStartLive}
-            />
+            <div className="space-y-6">
+              <EmptyState
+                icon={Bot}
+                title={`Launch Fullscreen ${focusArea.replace('_', ' ')} AI Interview`}
+                description="Enters a distraction-free fullscreen interview room where the AI speaks naturally, asks you to explain, write, or code solutions, and grades your complete session."
+                actionLabel={liveBusy ? 'Connecting Interviewer...' : 'Enter Fullscreen Interview'}
+                onAction={handleStartLive}
+              />
+
+              {interviewHistory.length > 0 && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm">Past Interview Records</CardTitle>
+                    <CardDescription>
+                      Click any past session to inspect every question, your answer, ideal answers, and score.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {interviewHistory.map((item) => (
+                      <div
+                        key={item.sessionId}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6E8F2] bg-[#FAFAFF] px-4 py-3 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="tabular-nums text-sm font-semibold text-[#15162B]">
+                            {item.report.overallScore}%
+                          </span>
+                          <Badge variant="primary">{item.report.verdict}</Badge>
+                          <span className="capitalize text-[#646881]">
+                            {item.focusArea.replace('_', ' ')} ·{' '}
+                            {item.report.questionBreakdowns?.length ?? 0} questions
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="tabular-nums text-[#646881]">
+                            {new Date(item.completedAt).toLocaleDateString()}
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="h-7 px-2.5 text-[11px]"
+                            onClick={() => setFinalReport(item.report)}
+                          >
+                            View Report
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           )}
         </>
       )}

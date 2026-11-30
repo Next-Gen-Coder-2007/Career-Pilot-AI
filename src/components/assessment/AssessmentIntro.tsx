@@ -11,7 +11,12 @@ import {
   Target,
   Zap,
 } from 'lucide-react';
-import type { AssessmentDifficultyTarget, AssessmentMode, AssessmentQuestion } from '@/types/api';
+import type {
+  AssessmentDifficultyTarget,
+  AssessmentMode,
+  AssessmentQuestion,
+  EvaluateAssessmentResponse,
+} from '@/types/api';
 import type { AssessmentHistoryItem } from '@/services/assessment.service';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,6 +39,7 @@ interface AssessmentIntroProps {
   busy: boolean;
   onResume: () => void;
   onStartNew: () => void;
+  onViewHistoryRecord?: (record: EvaluateAssessmentResponse) => void;
 }
 
 const MODE_OPTIONS: Array<{
@@ -97,6 +103,7 @@ export function AssessmentIntro({
   busy,
   onResume,
   onStartNew,
+  onViewHistoryRecord,
 }: AssessmentIntroProps) {
   return (
     <div className="space-y-6">
@@ -290,7 +297,7 @@ export function AssessmentIntro({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {history.slice(0, 4).map((item) => (
+            {history.slice(0, 6).map((item) => (
               <div
                 key={item.assessmentId}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] px-3.5 py-2.5 text-xs"
@@ -306,11 +313,23 @@ export function AssessmentIntro({
                     {(item.mode ?? 'standard').replace('_', ' ')} · {item.questionCount} Qs
                   </span>
                 </div>
-                {item.completedAt && (
-                  <span className="tabular-nums text-[#71717A]">
-                    {new Date(item.completedAt).toLocaleDateString()}
-                  </span>
-                )}
+                <div className="flex items-center gap-3">
+                  {item.completedAt && (
+                    <span className="tabular-nums text-[#71717A]">
+                      {new Date(item.completedAt).toLocaleDateString()}
+                    </span>
+                  )}
+                  {onViewHistoryRecord && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-7 px-2.5 text-[11px]"
+                      onClick={() => onViewHistoryRecord(item.fullRecord)}
+                    >
+                      View Details
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </CardContent>
