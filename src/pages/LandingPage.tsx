@@ -289,25 +289,28 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* SECTION 2 — SPLIT HERO WITH INTERACTIVE PRODUCT VISUALIZATION */}
-        <section className="bg-ambient-grid relative overflow-hidden border-b border-[#E6E8F2]">
-          <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#635BFF]/15 blur-[100px]" />
-          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-80 w-80 rounded-full bg-[#22D3EE]/12 blur-[110px]" />
-          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+        {/* SECTION 2 — SPLIT DARK-NAVY SHOWCASE HERO */}
+        <section className="bg-grain-subtle relative overflow-hidden border-b border-[#2A2C4E] bg-[#15162B] text-white">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-[#635BFF]/30 blur-[110px]" />
+          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-96 w-96 rounded-full bg-[#22D3EE]/20 blur-[120px]" />
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/2 h-64 w-64 rounded-full bg-[#8B5CF6]/25 blur-[110px]" />
+          <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6"
             >
-              <Badge variant="primary" className="border-[#635BFF]/25 bg-[#F1EEFF] text-[#635BFF]">
+              <Badge className="border-white/15 bg-white/10 text-[#22D3EE]">
                 AI-Powered Career Intelligence
               </Badge>
-              <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#15162B] sm:text-[46px] sm:leading-[1.1]">
+              <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-[48px] sm:leading-[1.08]">
                 Your Career Doesn&apos;t Need{' '}
-                <span className="text-gradient-brand">Guesswork.</span>
+                <span className="bg-gradient-to-r from-[#22D3EE] via-[#8B5CF6] to-[#635BFF] bg-clip-text text-transparent">
+                  Guesswork.
+                </span>
               </h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#646881]">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#CBD5E1]">
                 Discover where you stand, pinpoint your exact skill gaps, and follow an
                 AI-powered learning journey calibrated to the tech stack and role you want to master.
               </p>
@@ -319,10 +322,29 @@ export function LandingPage() {
                   </Button>
                 </Link>
                 <a href="#how-it-works">
-                  <Button variant="secondary" size="lg">
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    className="border-white/20 bg-white/10 text-white hover:bg-white/20"
+                  >
                     Explore Platform
                   </Button>
                 </a>
+              </div>
+
+              <div className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-6 text-xs">
+                <div>
+                  <p className="font-semibold text-[#22D3EE]">Fullscreen Quiz</p>
+                  <p className="mt-0.5 text-[#94A3B8]">Code &amp; scenario grading</p>
+                </div>
+                <div>
+                  <p className="font-semibold text-[#34D399]">Any Tech Stack</p>
+                  <p className="mt-0.5 text-[#94A3B8]">Zero forced defaults</p>
+                </div>
+                <div>
+                  <p className="font-semibold text-[#FBBF24]">AI Voice Coach</p>
+                  <p className="mt-0.5 text-[#94A3B8]">Live mock interviews</p>
+                </div>
               </div>
             </motion.div>
 
@@ -334,10 +356,10 @@ export function LandingPage() {
               className="relative lg:col-span-6"
             >
               <ParallaxLayer offsetY={26} className="pointer-events-none absolute -inset-6 -z-10">
-                <div className="h-full w-full rounded-3xl bg-gradient-to-tr from-[#635BFF]/12 via-[#7C3AED]/8 to-transparent blur-2xl" />
+                <div className="h-full w-full rounded-3xl bg-gradient-to-tr from-[#635BFF]/30 via-[#22D3EE]/15 to-transparent blur-2xl" />
               </ParallaxLayer>
               <ParallaxLayer offsetY={14}>
-                <div className="rounded-2xl border border-[#E8EAF0] bg-white p-5 shadow-[0_18px_48px_rgba(16,24,40,0.09)] ring-1 ring-black/[0.03]">
+                <div className="rounded-2xl border border-white/15 bg-white/[0.97] p-5 text-[#15162B] shadow-[0_24px_60px_rgba(0,0,0,0.45)] ring-1 ring-white/20">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8EAF0] pb-3.5">
                   <div className="flex items-center gap-1 rounded-lg border border-[#E8EAF0] bg-[#F8F9FC] p-1">
                     {HERO_PREVIEW_ROLES.map((r, idx) => (
