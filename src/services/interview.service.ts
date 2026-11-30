@@ -226,10 +226,15 @@ export async function evaluateInterviewAnswer(
   }
 }
 
+export type InterviewResponseMode = 'voice_or_text' | 'code' | 'written';
+
 export interface InterviewTurnMessage {
   role: 'interviewer' | 'candidate';
   content: string;
   timestamp: string;
+  responseMode?: InterviewResponseMode;
+  codeStarter?: string;
+  codeSubmission?: string;
 }
 
 export interface FinalInterviewReport {
@@ -245,11 +250,30 @@ export interface FinalInterviewReport {
   nextSteps: string[];
 }
 
-function validateTurnReply(raw: unknown): { reply: string; shouldWrapUp: boolean } | null {
+function validateTurnReply(raw: unknown): {
+  reply: string;
+  shouldWrapUp: boolean;
+  responseMode?: InterviewResponseMode;
+  codeStarter?: string;
+} | null {
   if (!raw || typeof raw !== 'object') return null;
-  const obj = raw as { reply?: unknown; shouldWrapUp?: unknown };
+  const obj = raw as {
+    reply?: unknown;
+    shouldWrapUp?: unknown;
+    responseMode?: unknown;
+    codeStarter?: unknown;
+  };
   if (typeof obj.reply !== 'string' || !obj.reply.trim()) return null;
-  return { reply: obj.reply.trim(), shouldWrapUp: Boolean(obj.shouldWrapUp) };
+  const mode: InterviewResponseMode =
+    obj.responseMode === 'code' || obj.responseMode === 'written'
+      ? obj.responseMode
+      : 'voice_or_text';
+  return {
+    reply: obj.reply.trim(),
+    shouldWrapUp: Boolean(obj.shouldWrapUp),
+    responseMode: mode,
+    codeStarter: typeof obj.codeStarter === 'string' ? obj.codeStarter : undefined,
+  };
 }
 
 function validateFinalReport(raw: unknown): FinalInterviewReport | null {
@@ -313,12 +337,20 @@ export async function startLiveInterviewSession(
       properties: {
         reply: Schema.string(),
         shouldWrapUp: Schema.boolean(),
+        responseMode: Schema.enumString({ enum: ['voice_or_text', 'code', 'written'] }),
+        codeStarter: Schema.string(),
       },
+      optionalProperties: ['codeStarter'],
     });
 
-    const aiRes = await generateStructuredAI<{ reply: string; shouldWrapUp: boolean }>({
+    const aiRes = await generateStructuredAI<{
+      reply: string;
+      shouldWrapUp: boolean;
+      responseMode?: InterviewResponseMode;
+      codeStarter?: string;
+    }>({
       systemInstruction: `You are a warm, sharp Staff Engineer conducting a live voice-and-chat ${focusArea.replace('_', ' ')} interview for a "${roleTitle}" candidate.
-Greet the candidate briefly by first name if available, and ask ONE crisp, realistic opening question tailored to their targetTechStack and programmingLanguages. Keep your response concise (2-4 sentences) so it sounds natural when spoken aloud.`,
+Greet the candidate briefly by first name if available, and ask ONE crisp, realistic opening question tailored to their targetTechStack and programmingLanguages. Keep your response concise (2-4 sentences) so it sounds natural when spoken aloud. Set responseMode to "voice_or_text" (or "code" with a short codeStarter if asking them to write/debug code).`,
       prompt: JSON.stringify({
         candidateName: profile?.full_name || 'there',
         roleTitle,
@@ -348,6 +380,8 @@ Greet the candidate briefly by first name if available, and ask ONE crisp, reali
       role: 'interviewer',
       content: aiRes.data.reply,
       timestamp: now,
+      responseMode: aiRes.data.responseMode ?? 'voice_or_text',
+      ...(aiRes.data.codeStarter ? { codeStarter: aiRes.data.codeStarter } : {}),
     };
 
     const sessionRef = await addDoc(collection(db, 'users', user.uid, 'interviewSessions'), {
@@ -384,7 +418,8 @@ export async function sendLiveInterviewTurn(
   transcript: InterviewTurnMessage[],
   candidateText: string,
   currentTurn: number,
-  maxTurns: number
+  maxTurns: number,
+  codeSubmission?: string
 ): Promise<ApiResponse<{ updatedTranscript: InterviewTurnMessage[]; shouldWrapUp: boolean }>> {
   const user = auth.currentUser;
   if (!isFirebaseConfigured || !user) {
@@ -400,6 +435,7 @@ export async function sendLiveInterviewTurn(
       role: 'candidate',
       content: candidateText.trim(),
       timestamp: new Date().toISOString(),
+      ...(codeSubmission?.trim() ? { codeSubmission: codeSubmission.trim() } : {}),
     };
     const withCandidate = [...transcript, candidateMsg];
 
@@ -408,24 +444,36 @@ export async function sendLiveInterviewTurn(
       properties: {
         reply: Schema.string(),
         shouldWrapUp: Schema.boolean(),
+        responseMode: Schema.enumString({ enum: ['voice_or_text', 'code', 'written'] }),
+        codeStarter: Schema.string(),
       },
+      optionalProperties: ['codeStarter'],
     });
 
     const isLastTurn = currentTurn >= maxTurns;
-    const aiRes = await generateStructuredAI<{ reply: string; shouldWrapUp: boolean }>({
+    const aiRes = await generateStructuredAI<{
+      reply: string;
+      shouldWrapUp: boolean;
+      responseMode?: InterviewResponseMode;
+      codeStarter?: string;
+    }>({
       systemInstruction: `You are a Staff Engineer conducting a live ${focusArea.replace('_', ' ')} interview for "${roleDef.title}".
-Respond naturally in 2-4 sentences (as spoken dialogue):
+Respond naturally in 2-4 sentences (as spoken human dialogue, no markdown lists):
 - Briefly react to what the candidate just said (note a strong point or probe a missing edge case).
 - ${
         isLastTurn
-          ? 'This is the final turn: thank the candidate warmly and let them know you have everything needed to generate their final interview scorecard. Set shouldWrapUp to true.'
-          : `Ask the next progressive follow-up or deeper question (turn ${currentTurn + 1} of ${maxTurns}). Set shouldWrapUp to false.`
+          ? 'This is the final turn: thank the candidate warmly and let them know you have everything needed to generate their final interview scorecard. Set shouldWrapUp to true and responseMode to "voice_or_text".'
+          : `Ask the next progressive follow-up or deeper question (turn ${currentTurn + 1} of ${maxTurns}). For at least 1-2 turns in technical interviews, set responseMode to "code" and provide a short "codeStarter" snippet for them to implement or fix. Otherwise use "voice_or_text" or "written". Set shouldWrapUp to false.`
       }`,
       prompt: JSON.stringify({
         focusArea,
         currentTurn,
         maxTurns,
-        transcript: withCandidate.map((m) => ({ role: m.role, content: m.content })),
+        transcript: withCandidate.map((m) => ({
+          role: m.role,
+          content: m.content,
+          ...(m.codeSubmission ? { codeSubmission: m.codeSubmission } : {}),
+        })),
       }),
       responseSchema: schema,
       validator: validateTurnReply,
@@ -447,6 +495,8 @@ Respond naturally in 2-4 sentences (as spoken dialogue):
       role: 'interviewer',
       content: aiRes.data.reply,
       timestamp: new Date().toISOString(),
+      responseMode: aiRes.data.responseMode ?? 'voice_or_text',
+      ...(aiRes.data.codeStarter ? { codeStarter: aiRes.data.codeStarter } : {}),
     };
     const updatedTranscript = [...withCandidate, aiMsg];
 

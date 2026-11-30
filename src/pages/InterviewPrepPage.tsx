@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   Bot,
   CheckCircle2,
+  Code2,
   Cpu,
   Layers,
+  LogOut,
+  Maximize2,
   MessageSquareCode,
   Mic,
   MicOff,
@@ -37,6 +41,7 @@ import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatCard } from '@/components/ui/stat-card';
 import { Progress } from '@/components/ui/progress';
+import { CodeBlock } from '@/components/ui/code-block';
 
 const MAX_LIVE_TURNS = 5;
 
@@ -51,22 +56,46 @@ interface BrowserSpeechRecognition {
   stop: () => void;
 }
 
+function rankNaturalVoice(v: SpeechSynthesisVoice): number {
+  const n = `${v.name} ${v.voiceURI}`.toLowerCase();
+  if (!v.lang.toLowerCase().startsWith('en')) return -100;
+  let score = 0;
+  if (n.includes('natural')) score += 50;
+  if (n.includes('online')) score += 35;
+  if (n.includes('google us english') || n.includes('google uk english')) score += 30;
+  if (n.includes('andrew') || n.includes('aria') || n.includes('jenny') || n.includes('guy')) score += 20;
+  if (n.includes('samantha') || n.includes('daniel')) score += 15;
+  if (n.includes('david') || n.includes('zira') || n.includes('mark')) score -= 10;
+  return score;
+}
+
 export function InterviewPrepPage() {
   const { role } = useCareerPilot();
   const [simMode, setSimMode] = useState<'live' | 'drill'>('live');
   const [focusArea, setFocusArea] = useState<InterviewFocusArea>('technical');
 
-  // Live Interactive Voice/Chat State
+  // Live Interactive Voice/Chat/Code State
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<InterviewTurnMessage[]>([]);
   const [candidateTurnCount, setCandidateTurnCount] = useState(0);
   const [liveInput, setLiveInput] = useState('');
+  const [codeDraft, setCodeDraft] = useState('// Write or paste your implementation / pseudocode here...\n');
+  const [includeCode, setIncludeCode] = useState(false);
   const [liveBusy, setLiveBusy] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState<string>('');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [canConclude, setCanConclude] = useState(false);
   const [finalReport, setFinalReport] = useState<FinalInterviewReport | null>(null);
+
+  // Fullscreen state (matching Technical Assessment Suite)
+  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  );
+  const supportsFullscreen =
+    typeof document !== 'undefined' && Boolean(document.documentElement?.requestFullscreen);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
@@ -80,12 +109,64 @@ export function InterviewPrepPage() {
   const [loading, setLoading] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
 
+  const enterFullscreen = async () => {
+    try {
+      if (document.documentElement?.requestFullscreen && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      // Fullscreen gate will prompt if gesture needed
+    }
+  };
+
+  const exitFullscreen = async () => {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore exit errors
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => setIsBrowserFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  // Load natural voices for SpeechSynthesis
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const loadVoices = () => {
+      const available = window.speechSynthesis
+        .getVoices()
+        .filter((v) => v.lang.toLowerCase().startsWith('en'))
+        .sort((a, b) => rankNaturalVoice(b) - rankNaturalVoice(a));
+      setVoices(available);
+      if (available.length > 0) {
+        setSelectedVoiceURI((prev) => prev || available[0].voiceURI);
+      }
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    return () => {
+      window.speechSynthesis.onvoiceschanged = null;
+    };
+  }, []);
+
+  const selectedVoice = useMemo(
+    () => voices.find((v) => v.voiceURI === selectedVoiceURI) ?? voices[0] ?? null,
+    [voices, selectedVoiceURI]
+  );
+
   const speakText = (text: string) => {
     if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1.02;
+      if (selectedVoice) utterance.voice = selectedVoice;
+      utterance.rate = 0.98;
       utterance.pitch = 1.0;
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => setIsSpeaking(false);
@@ -145,6 +226,17 @@ export function InterviewPrepPage() {
     setIsListening(true);
   };
 
+  const applyLatestPromptMode = (msg: InterviewTurnMessage) => {
+    if (msg.responseMode === 'code') {
+      setIncludeCode(true);
+      if (msg.codeStarter) {
+        setCodeDraft(msg.codeStarter);
+      }
+    } else {
+      setIncludeCode(false);
+    }
+  };
+
   const handleStartLive = async () => {
     if (liveBusy) return;
     setLiveBusy(true);
@@ -152,6 +244,8 @@ export function InterviewPrepPage() {
     setCanConclude(false);
     setCandidateTurnCount(0);
     setLiveInput('');
+    setCodeDraft('// Write or paste your implementation / pseudocode here...\n');
+    setIncludeCode(false);
     try {
       const res = await startLiveInterviewSession(role.slug, focusArea);
       if (!res.success || !res.data) {
@@ -160,8 +254,10 @@ export function InterviewPrepPage() {
       }
       setLiveSessionId(res.data.sessionId);
       setTranscript([res.data.firstMessage]);
+      applyLatestPromptMode(res.data.firstMessage);
+      void enterFullscreen();
       speakText(res.data.firstMessage.content);
-      notify.success('Live AI Interviewer connected');
+      notify.success('Fullscreen AI Interview Room ready');
     } catch {
       notify.error('Unable to start live interview. Please retry.');
     } finally {
@@ -169,12 +265,25 @@ export function InterviewPrepPage() {
     }
   };
 
+  const handleExitLive = async () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    recognitionRef.current?.stop();
+    setIsListening(false);
+    setIsSpeaking(false);
+    setLiveSessionId(null);
+    setTranscript([]);
+    await exitFullscreen();
+  };
+
   const handleSendLiveTurn = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!liveSessionId || liveBusy) return;
     const trimmed = liveInput.trim();
-    if (trimmed.length < 5) {
-      notify.error('Please speak or type a complete response before sending.');
+    const hasCode = includeCode && codeDraft.trim().length > 10;
+    if (trimmed.length < 5 && !hasCode) {
+      notify.error('Please speak, write a response, or submit code before sending.');
       return;
     }
 
@@ -183,10 +292,12 @@ export function InterviewPrepPage() {
       setIsListening(false);
     }
 
+    const answerText = trimmed || 'Submitted code solution in the editor.';
     const userMsg: InterviewTurnMessage = {
       role: 'candidate',
-      content: trimmed,
+      content: answerText,
       timestamp: new Date().toISOString(),
+      ...(hasCode ? { codeSubmission: codeDraft.trim() } : {}),
     };
     const nextTranscript = [...transcript, userMsg];
     const nextTurn = candidateTurnCount + 1;
@@ -202,9 +313,10 @@ export function InterviewPrepPage() {
         role.slug,
         focusArea,
         transcript,
-        trimmed,
+        answerText,
         nextTurn,
-        MAX_LIVE_TURNS
+        MAX_LIVE_TURNS,
+        hasCode ? codeDraft.trim() : undefined
       );
       if (!res.success || !res.data) {
         notify.error(res.error?.message ?? 'Interviewer failed to respond.');
@@ -213,6 +325,7 @@ export function InterviewPrepPage() {
       setTranscript(res.data.updatedTranscript);
       const latestAi = res.data.updatedTranscript[res.data.updatedTranscript.length - 1];
       if (latestAi?.role === 'interviewer') {
+        applyLatestPromptMode(latestAi);
         speakText(latestAi.content);
       }
       if (res.data.shouldWrapUp || nextTurn >= MAX_LIVE_TURNS) {
@@ -242,6 +355,8 @@ export function InterviewPrepPage() {
         return;
       }
       setFinalReport(res.data);
+      setLiveSessionId(null);
+      await exitFullscreen();
       notify.success('Final interview scorecard ready');
     } catch {
       notify.error('Failed to score interview. Please retry.');
@@ -296,6 +411,8 @@ export function InterviewPrepPage() {
   };
 
   const activeQuestion = questions[activeIndex];
+  const latestAiPrompt = [...transcript].reverse().find((m) => m.role === 'interviewer');
+  const inLiveFullscreen = Boolean(liveSessionId && transcript.length > 0 && !finalReport);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -311,22 +428,15 @@ export function InterviewPrepPage() {
         />
         <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge className="border-white/15 bg-white/10 text-[#22D3EE]">
-                AI Voice &amp; Chat Interviewer
-              </Badge>
-              {isSpeaking && (
-                <Badge className="border-[#34D399]/40 bg-[#34D399]/20 text-[#34D399]">
-                  AI Speaking...
-                </Badge>
-              )}
-            </div>
+            <Badge className="border-white/15 bg-white/10 text-[#22D3EE]">
+              Fullscreen AI Interview Room
+            </Badge>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight">
               Interactive Interview Simulator
             </h2>
             <p className="mt-1 text-sm text-[#CBD5E1]">
-              Converse live with an AI Principal Engineer for{' '}
-              <span className="font-semibold text-white">{role.title}</span> and get scored at the end.
+              Speak, write, or code live with a Principal AI Interviewer for{' '}
+              <span className="font-semibold text-white">{role.title}</span>.
             </p>
           </div>
 
@@ -341,7 +451,7 @@ export function InterviewPrepPage() {
                     : 'text-white/80 hover:text-white'
                 }`}
               >
-                Live Voice / Chat
+                Live Interview Room
               </button>
               <button
                 type="button"
@@ -380,8 +490,8 @@ export function InterviewPrepPage() {
         </div>
       </div>
 
-      {/* LIVE INTERACTIVE VOICE / CHAT MODE */}
-      {simMode === 'live' && (
+      {/* LIVE INTERVIEW LAUNCHPAD OR FINAL SCORECARD */}
+      {simMode === 'live' && !inLiveFullscreen && (
         <>
           {finalReport ? (
             <div className="space-y-6">
@@ -460,152 +570,270 @@ export function InterviewPrepPage() {
                 </CardContent>
               </Card>
             </div>
-          ) : transcript.length === 0 ? (
+          ) : (
             <EmptyState
               icon={Bot}
-              title={`Start a Live ${focusArea.replace('_', ' ')} AI Interview`}
-              description={`Speak using your microphone or type in real time. The AI interviewer adapts follow-up questions to your answers and scores your full session at the end.`}
-              actionLabel={liveBusy ? 'Connecting Interviewer...' : 'Start Live Interview'}
+              title={`Launch Fullscreen ${focusArea.replace('_', ' ')} AI Interview`}
+              description="Enters a distraction-free fullscreen interview room where the AI speaks naturally, asks you to explain, write, or code solutions, and grades your complete session."
+              actionLabel={liveBusy ? 'Connecting Interviewer...' : 'Enter Fullscreen Interview'}
               onAction={handleStartLive}
             />
-          ) : (
-            <Card className="overflow-hidden">
-              <CardHeader className="flex flex-col gap-3 border-b border-[#E6E8F2] bg-[#FAFAFF] sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="primary" className="tabular-nums">
-                      Turn {Math.min(candidateTurnCount + 1, MAX_LIVE_TURNS)} of {MAX_LIVE_TURNS}
-                    </Badge>
-                    <span className="text-xs text-[#646881] capitalize">
-                      {focusArea.replace('_', ' ')} Round
-                    </span>
-                  </div>
-                  <Progress
-                    value={(candidateTurnCount / MAX_LIVE_TURNS) * 100}
-                    ariaLabel="Interview progress"
-                    className="w-48"
-                  />
-                </div>
+          )}
+        </>
+      )}
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      const next = !voiceEnabled;
-                      setVoiceEnabled(next);
-                      if (!next && 'speechSynthesis' in window) {
-                        window.speechSynthesis.cancel();
-                        setIsSpeaking(false);
-                      }
-                    }}
-                  >
-                    {voiceEnabled ? (
-                      <>
-                        <Volume2 className="h-4 w-4 text-[#635BFF]" /> Voice On
-                      </>
-                    ) : (
-                      <>
-                        <VolumeX className="h-4 w-4" /> Muted
-                      </>
-                    )}
-                  </Button>
-
-                  <Button
-                    size="sm"
-                    variant={canConclude ? 'primary' : 'secondary'}
-                    isLoading={liveBusy}
-                    disabled={candidateTurnCount === 0}
-                    onClick={handleFinishAndScore}
-                  >
-                    <CheckCircle2 className="h-4 w-4" /> Finish &amp; Score
-                  </Button>
-                </div>
-              </CardHeader>
-
-              <CardContent className="space-y-4 p-5">
-                <div className="max-h-[380px] space-y-3 overflow-y-auto pr-1">
-                  {transcript.map((msg, idx) => {
-                    const isAI = msg.role === 'interviewer';
-                    return (
-                      <div
-                        key={`${msg.timestamp}-${idx}`}
-                        className={`flex items-start gap-3 ${isAI ? '' : 'flex-row-reverse'}`}
-                      >
-                        <div
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white ${
-                            isAI
-                              ? 'bg-gradient-to-br from-[#635BFF] to-[#8B5CF6]'
-                              : 'bg-[#15162B]'
-                          }`}
-                        >
-                          {isAI ? <Bot className="h-4 w-4" /> : <User className="h-4 w-4" />}
-                        </div>
-                        <div
-                          className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                            isAI
-                              ? 'border border-[#E6E8F2] bg-[#FAFAFF] text-[#15162B]'
-                              : 'bg-[#635BFF] text-white'
-                          }`}
-                        >
-                          {msg.content}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <div ref={chatEndRef} />
-                </div>
-
-                {canConclude ? (
-                  <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-[#635BFF]/25 bg-[#F1EEFF]/60 p-4 sm:flex-row">
-                    <p className="text-xs font-medium text-[#15162B]">
-                      Interview complete! Generate your detailed multi-dimensional scorecard now.
-                    </p>
-                    <Button size="sm" onClick={handleFinishAndScore} isLoading={liveBusy}>
-                      <Award className="h-4 w-4" /> Generate Final Score
+      {/* FULLSCREEN PROCTORED LIVE INTERVIEW ROOM (PORTALED TO BODY) */}
+      {inLiveFullscreen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#FAFAFF] px-4 py-5 sm:px-8">
+            <div className="mx-auto max-w-6xl space-y-4">
+              {supportsFullscreen && !isBrowserFullscreen ? (
+                <Card className="mx-auto mt-16 max-w-lg border-[#635BFF]/30">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <Maximize2 className="h-5 w-5 text-[#635BFF]" />
+                      Fullscreen Mode Required
+                    </CardTitle>
+                    <CardDescription>
+                      To simulate a real distraction-free technical interview, please enter
+                      fullscreen mode to continue.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                    <Button variant="secondary" onClick={handleExitLive}>
+                      Exit Interview
                     </Button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleSendLiveTurn} className="space-y-3 border-t border-[#E6E8F2] pt-4">
-                    <Textarea
-                      rows={3}
-                      value={liveInput}
-                      onChange={(e) => setLiveInput(e.target.value)}
-                      placeholder={
-                        isListening
-                          ? 'Listening... speak naturally into your microphone.'
-                          : 'Click the Mic to speak your answer, or type your response here...'
-                      }
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button onClick={() => void enterFullscreen()}>
+                      <Maximize2 className="h-4 w-4" /> Enter Fullscreen
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <>
+                  {/* Top Room Control Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E8F2] bg-white px-4 py-3 shadow-sm">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Badge variant="primary" className="tabular-nums">
+                        Turn {Math.min(candidateTurnCount + 1, MAX_LIVE_TURNS)} / {MAX_LIVE_TURNS}
+                      </Badge>
+                      <div>
+                        <p className="text-sm font-semibold text-[#15162B]">
+                          {role.title} — Live {focusArea.replace('_', ' ')} Interview
+                        </p>
+                        <Progress
+                          value={(candidateTurnCount / MAX_LIVE_TURNS) * 100}
+                          ariaLabel="Interview progress"
+                          className="mt-1 h-1.5 w-40"
+                        />
+                      </div>
+                      {isSpeaking && (
+                        <Badge variant="success" className="animate-pulse">
+                          AI Speaking...
+                        </Badge>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {voices.length > 0 && (
+                        <select
+                          aria-label="Interviewer voice"
+                          value={selectedVoiceURI}
+                          onChange={(e) => setSelectedVoiceURI(e.target.value)}
+                          className="h-8 max-w-[180px] truncate rounded-lg border border-[#E6E8F2] bg-[#FAFAFF] px-2 text-xs text-[#15162B]"
+                        >
+                          {voices.slice(0, 8).map((v) => (
+                            <option key={v.voiceURI} value={v.voiceURI}>
+                              {v.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
                       <Button
-                        type="button"
                         size="sm"
-                        variant={isListening ? 'destructive' : 'secondary'}
-                        onClick={toggleVoiceInput}
+                        variant="secondary"
+                        onClick={() => {
+                          const next = !voiceEnabled;
+                          setVoiceEnabled(next);
+                          if (!next && 'speechSynthesis' in window) {
+                            window.speechSynthesis.cancel();
+                            setIsSpeaking(false);
+                          }
+                        }}
                       >
-                        {isListening ? (
+                        {voiceEnabled ? (
                           <>
-                            <MicOff className="h-4 w-4" /> Stop Listening
+                            <Volume2 className="h-4 w-4 text-[#635BFF]" /> Voice On
                           </>
                         ) : (
                           <>
-                            <Mic className="h-4 w-4 text-[#635BFF]" /> Speak Answer
+                            <VolumeX className="h-4 w-4" /> Muted
                           </>
                         )}
                       </Button>
 
-                      <Button type="submit" size="sm" isLoading={liveBusy}>
-                        <Send className="h-4 w-4" /> Send Response
+                      <Button
+                        size="sm"
+                        variant={canConclude ? 'primary' : 'secondary'}
+                        isLoading={liveBusy}
+                        disabled={candidateTurnCount === 0}
+                        onClick={handleFinishAndScore}
+                      >
+                        <CheckCircle2 className="h-4 w-4" /> Finish &amp; Score
+                      </Button>
+
+                      <Button size="sm" variant="ghost" onClick={handleExitLive}>
+                        <LogOut className="h-4 w-4" /> Exit
                       </Button>
                     </div>
-                  </form>
-                )}
-              </CardContent>
-            </Card>
-          )}
-        </>
-      )}
+                  </div>
+
+                  {/* 2-Column Split: Conversation + Live Code Pad */}
+                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+                    {/* Left: Conversation Transcript & Voice/Text Input */}
+                    <Card className="flex flex-col justify-between">
+                      <CardContent className="space-y-4 p-5">
+                        <div className="max-h-[430px] space-y-3 overflow-y-auto pr-1">
+                          {transcript.map((msg, idx) => {
+                            const isAI = msg.role === 'interviewer';
+                            return (
+                              <div
+                                key={`${msg.timestamp}-${idx}`}
+                                className={`flex items-start gap-3 ${isAI ? '' : 'flex-row-reverse'}`}
+                              >
+                                <div
+                                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white ${
+                                    isAI
+                                      ? 'bg-gradient-to-br from-[#635BFF] to-[#8B5CF6]'
+                                      : 'bg-[#15162B]'
+                                  }`}
+                                >
+                                  {isAI ? (
+                                    <Bot className="h-4 w-4" />
+                                  ) : (
+                                    <User className="h-4 w-4" />
+                                  )}
+                                </div>
+                                <div className="max-w-[85%] space-y-2">
+                                  <div
+                                    className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                                      isAI
+                                        ? 'border border-[#E6E8F2] bg-[#FAFAFF] text-[#15162B]'
+                                        : 'bg-[#635BFF] text-white'
+                                    }`}
+                                  >
+                                    {msg.content}
+                                  </div>
+                                  {msg.codeStarter && <CodeBlock code={msg.codeStarter} compact />}
+                                  {msg.codeSubmission && (
+                                    <CodeBlock code={msg.codeSubmission} compact />
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                          <div ref={chatEndRef} />
+                        </div>
+
+                        {canConclude ? (
+                          <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-[#635BFF]/25 bg-[#F1EEFF]/60 p-4 sm:flex-row">
+                            <p className="text-xs font-medium text-[#15162B]">
+                              Interview complete! Generate your detailed scorecard now.
+                            </p>
+                            <Button size="sm" onClick={handleFinishAndScore} isLoading={liveBusy}>
+                              <Award className="h-4 w-4" /> Generate Final Score
+                            </Button>
+                          </div>
+                        ) : (
+                          <form
+                            onSubmit={handleSendLiveTurn}
+                            className="space-y-3 border-t border-[#E6E8F2] pt-4"
+                          >
+                            <Textarea
+                              rows={3}
+                              value={liveInput}
+                              onChange={(e) => setLiveInput(e.target.value)}
+                              placeholder={
+                                isListening
+                                  ? 'Listening... speak naturally into your microphone.'
+                                  : 'Click Speak Answer to talk, or type your explanation here...'
+                              }
+                            />
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={isListening ? 'destructive' : 'secondary'}
+                                onClick={toggleVoiceInput}
+                              >
+                                {isListening ? (
+                                  <>
+                                    <MicOff className="h-4 w-4" /> Stop Listening
+                                  </>
+                                ) : (
+                                  <>
+                                    <Mic className="h-4 w-4 text-[#635BFF]" /> Speak Answer
+                                  </>
+                                )}
+                              </Button>
+
+                              <Button type="submit" size="sm" isLoading={liveBusy}>
+                                <Send className="h-4 w-4" /> Send Response
+                              </Button>
+                            </div>
+                          </form>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    {/* Right: Interactive Code & Architecture Pad */}
+                    <Card className="overflow-hidden border-[#2A2C4E] bg-[#15162B] text-white">
+                      <CardHeader className="flex flex-row items-center justify-between border-b border-[#2A2C4E] bg-[#1D1F3B] px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <Code2 className="h-4 w-4 text-[#22D3EE]" />
+                          <span className="text-xs font-semibold">
+                            Live Code &amp; Scratchpad
+                          </span>
+                          {latestAiPrompt?.responseMode === 'code' && (
+                            <Badge className="border-[#34D399]/40 bg-[#34D399]/20 text-[#34D399]">
+                              Coding Requested
+                            </Badge>
+                          )}
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[#CBD5E1]">
+                          <input
+                            type="checkbox"
+                            checked={includeCode}
+                            onChange={(e) => setIncludeCode(e.target.checked)}
+                            className="accent-[#635BFF]"
+                          />
+                          Attach to reply
+                        </label>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        <textarea
+                          value={codeDraft}
+                          onChange={(e) => {
+                            setCodeDraft(e.target.value);
+                            if (!includeCode && e.target.value.trim().length > 20) {
+                              setIncludeCode(true);
+                            }
+                          }}
+                          spellCheck={false}
+                          rows={18}
+                          aria-label="Live code editor"
+                          className="w-full resize-none bg-[#15162B] p-4 font-mono text-[13px] leading-relaxed text-[#34D399] placeholder:text-[#64748B] focus:outline-none"
+                        />
+                      </CardContent>
+                    </Card>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* CLASSIC QUESTION DRILL MODE */}
       {simMode === 'drill' && (
