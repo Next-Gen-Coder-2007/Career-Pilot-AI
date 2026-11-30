@@ -1,154 +1,225 @@
 <div align="center">
 
-# CareerPilot AI
+<!-- Animated Wave Hero Banner -->
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4F46E5,50:635BFF,100:0EA5E9&height=210&section=header&text=CareerPilot%20AI&fontSize=52&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Evidence-Backed%20AI%20Career%20Intelligence%20%E2%80%A2%20Skill%20Verification%20%E2%80%A2%20Live%20AI%20Interviews&descAlignY=62&descSize=16" alt="CareerPilot AI Banner" width="100%" />
 
-### *Turn Career Ambitions Into Measurable Progress.*
+<!-- Animated Typing Tagline -->
+<a href="https://career-pilot-ai-pink.vercel.app/">
+  <img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=21&duration=3200&pause=900&color=635BFF&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=44&lines=Turn+Career+Ambitions+Into+Measurable+Progress.;Adaptive+Technical+Assessments+with+Deterministic+Scoring.;Fullscreen+Voice+%26+Code+AI+Interview+Simulator.;Explainable+Skill-Gap+Analysis+%26+3-Phase+Roadmaps." alt="Animated CareerPilot AI Tagline" />
+</a>
 
-An AI-powered career development platform that evaluates your actual technical skills, uncovers role-specific competency gaps, and transforms your goals into personalized learning journeys and practical portfolio projects.
+<br />
 
+<!-- Primary Badges -->
 <p>
-  <a href="https://github.com/Next-Gen-Coder-2007/Career-Pilot-AI">
-    <img src="https://img.shields.io/badge/GitHub-Career--Pilot--AI-18181B?style=flat-square&logo=github" alt="GitHub Repository" />
+  <a href="https://career-pilot-ai-pink.vercel.app/">
+    <img src="https://img.shields.io/badge/LIVE_DEMO-Launch_App-635BFF?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
   </a>
-  <img src="https://img.shields.io/badge/React-18-635BFF?style=flat-square&logo=react&logoColor=white" alt="React 18" />
-  <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Firebase-Native-FFCA28?style=flat-square&logo=firebase&logoColor=18181B" alt="Firebase Native" />
-  <img src="https://img.shields.io/badge/AI-Gemini_3.5_Flash--Lite-4285F4?style=flat-square&logo=google&logoColor=white" alt="Gemini 3.5 Flash-Lite" />
+  <a href="https://youtu.be/PhGoXW1Q9Gc">
+    <img src="https://img.shields.io/badge/YOUTUBE-Watch_Demo_(3:14)-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch Demo on YouTube" />
+  </a>
+  <a href="https://github.com/Next-Gen-Coder-2007/Career-Pilot-AI">
+    <img src="https://img.shields.io/badge/GITHUB-Career--Pilot--AI-18181B?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository" />
+  </a>
 </p>
 
+<!-- Tech Stack Badges -->
 <p>
-  <a href="#-installation--setup">Quick Start</a> ·
-  <a href="#-demo-video">Demo Video</a> ·
-  <a href="#-screenshots">Screenshots</a> ·
-  <a href="#-ai-architecture">AI Design</a>
+  <img src="https://img.shields.io/badge/React-18.3-61DAFB?style=flat-square&logo=react&logoColor=18181B" alt="React 18" />
+  <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript Strict" />
+  <img src="https://img.shields.io/badge/Vite-6.1-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Motion-Animated_UI-FF0080?style=flat-square&logo=framer&logoColor=white" alt="Motion" />
+  <img src="https://img.shields.io/badge/Firebase-Native-FFCA28?style=flat-square&logo=firebase&logoColor=18181B" alt="Firebase Native" />
+  <img src="https://img.shields.io/badge/Gemini_AI-Firebase_AI_Logic-4285F4?style=flat-square&logo=google&logoColor=white" alt="Gemini AI" />
 </p>
 
-> **Live Demo**: [https://career-pilot-ai-pink.vercel.app/](https://career-pilot-ai-pink.vercel.app/)  
-> **YouTube Demo Video**: [https://youtu.be/PhGoXW1Q9Gc](https://youtu.be/PhGoXW1Q9Gc)
+<!-- Quick Navigation Bar -->
+<p>
+  <a href="#-demo-video"><strong>Demo Video</strong></a> &nbsp;•&nbsp;
+  <a href="#-why-careerpilot-ai"><strong>Overview</strong></a> &nbsp;•&nbsp;
+  <a href="#-interactive-feature-deep-dive"><strong>Features</strong></a> &nbsp;•&nbsp;
+  <a href="#-visual-tour"><strong>Screenshots</strong></a> &nbsp;•&nbsp;
+  <a href="#-architecture--ai-pipeline"><strong>Architecture</strong></a> &nbsp;•&nbsp;
+  <a href="#-quick-start-guide"><strong>Setup</strong></a>
+</p>
 
 </div>
 
 ---
 
-## Tech Stack & Libraries Used
+## 🎬 Demo Video
 
 <div align="center">
-  <img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,firebase,nodejs" alt="CareerPilot AI Tech Stack" />
+
+[![Watch CareerPilot AI Demo on YouTube](docs/youtube-thumbnail.png)](https://youtu.be/PhGoXW1Q9Gc)
+
+<p>
+  <a href="https://youtu.be/PhGoXW1Q9Gc">
+    <img src="https://img.shields.io/badge/▶_Watch_Full_Walkthrough_on_YouTube-3:14-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch on YouTube" />
+  </a>
+  &nbsp;
+  <a href="docs/CareerPilot-AI-YouTube-Demo.mp4">
+    <img src="https://img.shields.io/badge/⬇_Local_MP4_Demo-docs%2F-18181B?style=for-the-badge&logo=video&logoColor=white" alt="Local MP4" />
+  </a>
+</p>
+
+*Full walkthrough: Interactive Landing Page → Auth & Onboarding → Fullscreen Technical Assessment & Detailed Scorecard → Live AI Interview → 3-Phase Learning Roadmap → Portfolio Workspace → Skill Gap & Readiness Analytics.*
+
 </div>
 
-| Category | Technologies & Packages | Purpose |
-| :--- | :--- | :--- |
-| **Core Frontend** | React 18, TypeScript (strict), Vite | Component architecture, strict type safety, code-split bundling |
-| **Routing & State** | React Router DOM v7, TanStack Query, React Context | Public/protected routing, caching, journey state hydration |
-| **Styling & Design** | Tailwind CSS, PostCSS, Autoprefixer, `clsx`, `tailwind-merge` | Editorial SaaS design tokens, responsive layouts, utility merging |
-| **Motion & Scroll** | `motion` (Motion for React), `lenis` | Scroll-triggered reveals, spring nav indicators, smooth wheel/anchor scrolling |
-| **Data Visualization & Icons** | Recharts, Lucide React | Interactive Bar/Radar skill-gap charts, assessment trend line charts, UI icons |
-| **Feedback & Error Handling** | Sonner, React ErrorBoundary, Global Window Listeners | Universal toast notifications, Firebase error normalization, crash recovery |
-| **Authentication** | Firebase Authentication | Email/Password, Google OAuth, password reset, local session persistence |
-| **Email Verification** | Nodemailer + Firebase Cloud Functions v2 (`node:crypto`) | Server-side 6-digit OTP generation, SHA-256 hashing, SMTP email delivery |
-| **Database & Storage** | Cloud Firestore, Firebase Cloud Storage | User-scoped subcollections, composite indexes, 10 MB deliverable uploads |
-| **AI Inference** | Firebase AI Logic (`firebase/ai`, Gemini 3.5 Flash-Lite & 3.8 Flash) | Structured JSON outputs (`Schema`) with runtime TypeScript validation |
-| **Backend & Security** | Firebase Cloud Functions (2nd Gen), Security Rules, App Check | Server-side readiness triggers, strict `auth.uid` rules, reCAPTCHA v3 |
-| **Hosting** | Firebase Hosting (`firebase.json`) | Global CDN with SPA fallback rewrites |
-
 ---
 
-## Overview
+## 🚀 Why CareerPilot AI?
 
-**CareerPilot AI** is designed for computer science students, self-taught developers, and early-career engineers preparing for technical roles. Instead of giving every learner the same static checklist, CareerPilot AI connects **skill assessment**, **role competency modeling**, **adaptive curriculum design**, and **portfolio verification** into a single evidence-backed system.
+Students and early-career engineers preparing for technical roles rarely lack tutorials—they lack **objective skill verification**, **role-calibrated priorities**, and **honest feedback**.
 
-### The Problem
-
-Students preparing for software and data roles face six recurring obstacles:
-- **Pathway uncertainty**: Difficulty comparing overlapping roles (e.g., Full-Stack vs. Backend vs. DevOps) against their current background.
-- **Opaque expectations**: Job descriptions list tools without clarifying required proficiency levels or relative importance.
-- **Lack of objective verification**: Self-rating skills on a resume or checklist does not measure real problem-solving ability.
-- **Disconnected learning**: Generic tutorials rarely map to a student's actual skill gaps or weekly time budget.
-- **Weak portfolio signals**: Generic CRUD, weather, or to-do apps fail to demonstrate production engineering rigor.
-- **Unmeasurable progress**: No clear way to track whether study hours and completed work actually move readiness forward.
-
-### The Solution
-
-CareerPilot AI replaces guesswork with a closed-loop career development pipeline:
+> [!IMPORTANT]
+> **Evidence-First Philosophy:** CareerPilot AI strictly separates **self-reported** skills (`0.5×` weight) from **demonstrated** skills (`1.0×` weight) verified through diagnostic assessments, completed portfolio builds, and AI interviews—and enforces **deterministic scoring math** so AI never inflates or hallucinates your scores.
 
 ```text
-Student Profile → Skill Assessment → Career Intelligence → Skill Gap Analysis → Personalized Roadmap → Practical Projects → Progress Tracking → Career Readiness
+  Student Profile ──▶ Fullscreen Assessment ──▶ Live AI Interview ──▶ Skill Gap Analysis
+         ▲                                                                   │
+         └────── Career Readiness ◀── Portfolio Builds ◀── 3-Phase Roadmap ◀─┘
 ```
 
-Every stage feeds verified evidence into the next, strictly separating **self-reported** skills (weighted at `0.5x`) from **demonstrated** skills verified through diagnostic assessments and completed builds (`1.0x`).
+| The Old Way (Guesswork) | The CareerPilot AI Way (Measured) |
+| :--- | :--- |
+| Self-rating skills on a static checklist | **Verified competency scores** backed by mixed MCQ, scenario, & coding tests |
+| Generic "learn everything" roadmaps | **3-phase weekly curriculum** calibrated to your exact gaps & weekly hours |
+| Practicing with robotic, unscored prompts | **Fullscreen voice & code AI interviews** with per-question ideal answers |
+| Building another CRUD/to-do clone | **Anti-CRUD portfolio projects** with deliverable uploads & skill verification |
+| Opaque pass/fail scores | **Every taken quiz & interview record** stores your answer, ideal answer & explanation |
 
 ---
 
-## Key Features
+## ✨ Interactive Feature Deep Dive
 
-### 1. Personalized Student Onboarding & Auth
-- **What it does**: Authenticates students via Firebase Auth (Email/Password, Google OAuth, password recovery) and guides them through a 4-step validated onboarding flow.
-- **How it works**: Captures 12 profile attributes (university, academic year, domain, target role or custom role, experience level, languages, skills, weekly hours, timeline, and preferences) with `localStorage` draft preservation and persists to `users/{userId}` without overwriting existing profiles.
-- **Value**: Establishes an accurate baseline before any AI recommendation is generated.
+<details open>
+<summary><strong>1. Fullscreen Adaptive Technical Assessment & Fair Deterministic Scoring</strong></summary>
 
-### 2. Adaptive Technical Skill Assessment
-- **What it does**: Evaluates actual technical competence across programming fundamentals, DSA, databases, backend/frontend, system design, and role-specific technologies.
-- **How it works**: Generates 8–10 tailored questions (`multiple_choice`, `conceptual`, `short_answer`, `scenario`) via Firebase AI Logic, auto-saves progress per question to Firestore, and evaluates each answer individually—explicitly distinguishing `[UNANSWERED]` items from incorrect attempts.
-- **Value**: Upgrades verified competencies to `demonstrated` in `users/{userId}/skills/{skillId}`.
+- **Distraction-Free Exam Mode**: Launches in a focused fullscreen interface with progress tracking, question flagging, and syntax-highlighted coding/technical prompts.
+- **Mixed Question Formats**: Generates 8–10 role-calibrated questions (`multiple_choice`, `conceptual`, `short_answer`, `scenario`) via Firebase AI Logic and auto-saves answers to Firestore.
+- **Deterministic & Fair Grading**:
+  - Unanswered questions strictly score `0` (`unanswered`).
+  - Multiple-choice questions are graded deterministically (`100` for exact match, `0` otherwise).
+  - `overallScore` is computed as the **exact average** of all question scores, mapping consistently to `Advanced` (`≥ 85`), `Intermediate` (`≥ 65`), `Developing` (`≥ 40`), or `Beginner` (`< 40`).
+- **Complete Record Inspection**: Every past attempt in **Recent Completed Assessments** is clickable and displays **Your Answer**, **Correct / Expected Answer**, **AI Feedback**, and **Reference Explanation** side-by-side.
 
-### 3. Career Intelligence & Explainable Skill-Gap Analysis
-- **What it does**: Benchmarks the student against structured role competency models (`Frontend`, `Backend`, `Full Stack`, `Software Engineer`, `AI/ML`, `Data Analyst`, `Data Scientist`, `Data Engineer`, `Cloud`, `DevOps`, `Cybersecurity`).
-- **How it works**: Combines deterministic competency math (`src/lib/career-data.ts`) with AI-synthesized strengths, critical weaknesses, and a prioritized preparation sequence—visualized via interactive Bar/Radar charts and dual proficiency bars.
-- **Value**: Every gap explains *why the skill matters*, *what evidence backs the current rating*, and *the exact next action*.
+</details>
 
-### 4. Personalized Learning Roadmap Generator
-- **What it does**: Converts skill gaps, weekly study hours, and learning preferences into a 3-phase, week-by-week curriculum.
-- **How it works**: Balances `theory`, `coding`, `practice`, `revision`, and `project` tasks inside expandable milestones persisted in `users/{userId}/roadmaps/{roadmapId}`. Checking off tasks updates milestone status and recalculates remaining hours.
-- **Value**: Produces realistic, achievable schedules that adapt when goals change.
+<details open>
+<summary><strong>2. Fullscreen Live AI Interview Simulator (Voice + Code + Breakdown)</strong></summary>
 
-### 5. Gap-Targeted Portfolio Project Recommendations
-- **What it does**: Recommends 3–5 progressive engineering builds (`starter`, `intermediate`, `capstone`) aligned with missing competencies.
-- **How it works**: Enforces anti-CRUD prompt rules, provides core/advanced feature plans and evaluation criteria, and supports uploading deliverable artifacts (PDF/images/docs) to Firebase Cloud Storage alongside GitHub links.
-- **Value**: Marking a project complete verifies its `targetSkills` as `demonstrated` in the student's profile.
+- **Interactive Multi-Turn Interviewer**: Conducts realistic `technical`, `system_design`, or `behavioral` interviews tailored to your target role and experience level.
+- **Natural Voice + Code Workspace**: Supports natural browser voice synthesis/speech input alongside a live code/written response editor inside a fullscreen interview room.
+- **Strict Per-Turn Evaluation**: Pairs every interviewer question with your spoken/written/coded response, compares it against an **Ideal Answer**, and computes `overallScore` deterministically from the per-question breakdown (`Strong Hire ≥ 85`, `Hire ≥ 70`, `Lean Hire ≥ 50`, `Needs Practice < 50`).
+- **Clickable Interview History**: Revisit any completed session under **Past Interview Records** to inspect every question, your response, submitted code, ideal answer, and interviewer feedback.
 
-### 6. Career Readiness Dashboard & Interview Prep
-- **What it does**: Answers *Where am I now?*, *How far am I from my target?*, and *What should I do next?* while tracking real `study_logs` and assessment score trends.
-- **How it works**: Aggregates persisted Firestore collections alongside a role-tailored `technical` / `system_design` / `behavioral` interview simulator.
-- **Value**: Keeps students focused on high-leverage actions without arbitrary streaks or misleading employability promises.
+</details>
+
+<details>
+<summary><strong>3. Career Intelligence & Explainable Skill-Gap Analysis</strong></summary>
+
+- Benchmarks your profile against **11 structured tech role competency models** (`Frontend`, `Backend`, `Full Stack`, `Software Engineer`, `AI/ML`, `Data Analyst`, `Data Scientist`, `Data Engineer`, `Cloud`, `DevOps`, `Cybersecurity`) or any custom role.
+- Combines deterministic competency math (`src/lib/career-data.ts`) with AI-synthesized strengths, critical weaknesses, and interactive **Recharts Bar/Radar visualizations**.
+- Every gap explains *why the skill matters*, *what evidence backs your rating*, and *your next concrete action*.
+
+</details>
+
+<details>
+<summary><strong>4. Personalized 3-Phase Learning Roadmap Generator</strong></summary>
+
+- Converts your skill gaps, weekly study hours, and learning style into a **3-phase, week-by-week curriculum** persisted in `users/{userId}/roadmaps/{roadmapId}`.
+- Balances `theory`, `coding`, `practice`, `revision`, and `project` tasks with interactive checkboxes that update milestone progress and remaining hours in real time.
+
+</details>
+
+<details>
+<summary><strong>5. Gap-Targeted Portfolio Projects & Cloud Deliverables</strong></summary>
+
+- Recommends progressive builds (`starter`, `intermediate`, `capstone`) with strict anti-CRUD prompt rules so every project signals production engineering rigor.
+- Supports uploading deliverable artifacts (PDFs, architecture diagrams, docs up to 10 MB) to **Firebase Cloud Storage** alongside GitHub/live demo links—automatically promoting `targetSkills` to `demonstrated` upon completion.
+
+</details>
+
+<details>
+<summary><strong>6. Onboarding, OTP Email Verification & Readiness Command Center</strong></summary>
+
+- **Auth & Security**: Firebase Auth (Email/Password, Google OAuth, password recovery) + server-side 6-digit OTP verification via Nodemailer & Firebase Cloud Functions v2 (`node:crypto` SHA-256 hashing).
+- **Readiness Dashboard**: Aggregates real `study_logs`, assessment trends, interview verdicts, and Cloud Function readiness recalculations into a single command center.
+
+</details>
 
 ---
 
-## Product Workflow
+## 🖼️ Visual Tour
 
-```mermaid
-flowchart LR
-  A["1. Student Onboarding<br/>(Profile & Self-Report)"] --> B["2. Target Role Selection<br/>(11 Tech Roles / Custom)"]
-  B --> C["3. AI Assessment Generation<br/>(8-10 Mixed Questions)"]
-  C --> D["4. Answer Evaluation<br/>(Unanswered vs Incorrect)"]
-  D --> E["5. Competency & Gap Analysis<br/>(Demonstrated vs Self-Reported)"]
-  E --> F["6. Personalized Roadmap<br/>(3-Phase Weekly Milestones)"]
-  F --> G["7. Portfolio Projects<br/>(Deliverables & Cloud Storage)"]
-  G --> H["8. Progress & Readiness<br/>(Updated Score & Next Action)"]
-  H -. "Retake / Re-evaluate" .-> C
-```
-
-Students start by establishing their profile and target role, then verify their actual baseline through an adaptive assessment. Those verified competencies drive explainable skill-gap analysis, a realistic weekly roadmap, and gap-closing portfolio projects—feeding back into updated assessments and measurable readiness over time.
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Interactive Landing Page</strong><br />
+      <img src="docs/screenshots/landing.jpg" alt="Landing Page" />
+    </td>
+    <td width="50%" align="center">
+      <strong>Career Command Center Dashboard</strong><br />
+      <img src="docs/screenshots/dashboard.jpg" alt="Career Command Center Dashboard" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Fullscreen Technical Assessment</strong><br />
+      <img src="docs/screenshots/assessment.jpg" alt="Fullscreen Technical Assessment" />
+    </td>
+    <td width="50%" align="center">
+      <strong>3-Phase Personalized Roadmap</strong><br />
+      <img src="docs/screenshots/roadmap.jpg" alt="Personalized Learning Roadmap" />
+    </td>
+  </tr>
+</table>
 
 ---
 
-## System Architecture
+## 🛠️ Tech Stack
+
+<div align="center">
+  <img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,firebase,nodejs,vercel" alt="CareerPilot AI Tech Stack Icons" />
+</div>
+
+<br />
+
+| Layer | Technologies & Packages | Role in CareerPilot AI |
+| :--- | :--- | :--- |
+| **Frontend Core** | `React 18.3`, `TypeScript 5.7` (strict), `Vite 6.1` | Type-safe component architecture & fast code-split builds |
+| **Routing & State** | `React Router DOM v7`, `TanStack Query v5`, React Context | Protected routes, async caching, journey hydration |
+| **Styling & Motion** | `Tailwind CSS 3.4`, `Motion 14`, `Lenis 1.3`, `clsx`, `tailwind-merge` | Editorial SaaS tokens, spring transitions, smooth scrolling |
+| **Charts & Icons** | `Recharts 2.15`, `Lucide React` | Interactive Radar/Bar gap charts, score trends, crisp icons |
+| **UX & Resilience** | `Sonner`, React `ErrorBoundary`, Global Window Listeners | Toast feedback, normalized Firebase errors, crash recovery |
+| **Auth & Security** | `Firebase Auth`, `App Check (reCAPTCHA v3)`, `Firestore/Storage Rules` | Strict `request.auth.uid == userId` data isolation |
+| **Database & Files** | `Cloud Firestore`, `Firebase Cloud Storage` | User-scoped subcollections & 10 MB project deliverables |
+| **AI & Serverless** | `Firebase AI Logic` (Gemini), `Cloud Functions v2`, `Nodemailer` | Structured `Schema` JSON outputs, OTP emails, readiness triggers |
+
+---
+
+## 🧠 Architecture & AI Pipeline
+
+### Product & System Architecture
 
 ```mermaid
 flowchart TB
-  subgraph Client["Frontend SPA (React 18 + TypeScript + Vite + Tailwind)"]
-    UI["Pages & Motion UI<br/>(Landing, Dashboard, Assessment, Roadmap, Projects)"]
-    Services["Typed Service Layer<br/>(auth, profile, assessment, roadmap, project, readiness, storage)"]
-    Feedback["Universal Toast & Error Catcher<br/>(Sonner + ErrorBoundary + Global Listeners)"]
+  subgraph Client["Frontend SPA (React 18 + TypeScript + Vite + Tailwind + Motion)"]
+    UI["Interactive Pages<br/>(Landing, Dashboard, Assessment, Live Interview, Roadmap, Projects)"]
+    Services["Typed Domain Services<br/>(auth, profile, assessment, interview, roadmap, project, readiness)"]
+    Feedback["Resilience Layer<br/>(Sonner Toasts + ErrorBoundary + Global Catchers)"]
   end
 
-  subgraph Firebase["Firebase Platform"]
+  subgraph Firebase["Firebase Native Platform"]
     Auth["Firebase Authentication<br/>(Email/Password + Google OAuth)"]
     AppCheck["Firebase App Check<br/>(reCAPTCHA v3)"]
     Firestore["Cloud Firestore<br/>(users/{uid}/* + Security Rules)"]
-    Storage["Firebase Cloud Storage<br/>(users/{uid}/projects/* + 10MB Rules)"]
-    AILogic["Firebase AI Logic<br/>(Gemini 3.5 Flash-Lite + Schema)"]
-    Functions["Cloud Functions 2nd Gen<br/>(recalculateReadiness, onProfileUpdated)"]
-    Hosting["Firebase Hosting<br/>(SPA Rewrites)"]
+    Storage["Firebase Cloud Storage<br/>(users/{uid}/projects/*)"]
+    AILogic["Firebase AI Logic<br/>(Structured Schema + Gemini)"]
+    Functions["Cloud Functions 2nd Gen<br/>(OTP Email, Readiness Triggers)"]
   end
 
   UI --> Services
@@ -161,82 +232,69 @@ flowchart TB
   AppCheck --> Firestore
   AppCheck --> AILogic
   Functions --> Firestore
-  Hosting --> Client
 ```
 
----
-
-## AI Architecture
-
-CareerPilot AI invokes **Gemini 3.5 Flash-Lite** (with automatic fallback to **Gemini 3.8 Flash**) through **Firebase AI Logic** (`src/lib/ai.ts`) using `responseMimeType: 'application/json'`, strict `Schema` definitions from `firebase/ai`, and runtime TypeScript validators.
+### Structured AI + Deterministic Scoring Pipeline
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant U as Student (React UI)
-  participant S as Domain Service (src/services/*)
-  participant AI as Firebase AI Logic (src/lib/ai.ts)
-  participant G as Gemini 3.5 Flash-Lite
+  participant U as Student (UI)
+  participant S as Service Layer (assessment / interview)
+  participant AI as Firebase AI Logic (Schema + Validator)
+  participant M as Deterministic Scoring Engine
   participant DB as Cloud Firestore (users/{uid}/*)
 
-  U->>S: Trigger AI Workflow (Assessment / Roadmap / Projects / Insights)
-  S->>DB: Load grounded context (profile, skills, assessments)
-  S->>AI: generateStructuredAI(systemInstruction, prompt, Schema, validator)
-  AI->>G: Generate structured JSON response
-  G-->>AI: Raw JSON payload
-  AI->>AI: Parse JSON + Run TypeScript runtime validator
-  alt Validation Succeeds
-    AI-->>S: Typed, validated DTO
-    S->>DB: Persist validated artifact under users/{uid}
-    S-->>U: ApiResponse (success: true)
-  else Validation or Network Error
-    AI-->>S: Structured error message
-    S-->>U: ApiResponse (success: false) -> Universal Error Toast / Banner
-  end
+  U->>S: Submit Assessment or Finish Live Interview
+  S->>AI: Request per-question evaluation + ideal answers (JSON Schema)
+  AI-->>S: Validated per-question feedback & rubric scores
+  S->>M: Enforce MCQ / unanswered rules & compute exact average score
+  M-->>S: Fair overallScore + proficiencyLevel / hiring verdict
+  S->>DB: Persist full record (answers, ideal answers, feedback, score)
+  S-->>U: Render interactive scorecard & clickable history record
 ```
 
-### Separation of Responsibilities
-- **AI-Generated Content**: Diagnostic questions, qualitative answer feedback, narrative career insights, weekly curriculum tasks, project concepts, and interview evaluations.
-- **Deterministic Application Logic**: Competency weights, skill-gap severity rules (`none` / `minor` / `moderate` / `critical`), evidence multipliers (`demonstrated` = `1.0x`, `self_reported` = `0.5x`), and *Today's Recommended Action* routing.
-- **Persisted User Data**: All profiles, skills, assessment answers, roadmap task checkboxes, project statuses, and study logs live in Cloud Firestore under `users/{userId}`.
-- **Security**: `firestore.rules` and `storage.rules` enforce strict `request.auth.uid == userId` isolation, App Check protects backend resources when configured, and malformed AI outputs are rejected before persistence.
+---
+
+## 📁 Project Structure
+
+<details>
+<summary><strong>Click to expand repository layout</strong></summary>
+
+```text
+Career-Pilot-AI/
+├── src/
+│   ├── components/
+│   │   ├── assessment/        # Fullscreen exam UI, code blocks, detailed results & history
+│   │   ├── dashboard/         # Readiness cards, today's action, analytics widgets
+│   │   ├── layout/            # AppShell, Sidebar, Topbar, ProtectedRoute
+│   │   └── ui/                # Reusable design-system primitives
+│   ├── contexts/              # AuthContext, JourneyContext
+│   ├── lib/                   # Firebase init, structured AI helper, career competency models
+│   ├── pages/                 # Landing, Auth, Onboarding, Assessment, InterviewPrep, Roadmap, Projects, Progress
+│   ├── services/              # Typed Firestore + Firebase AI Logic service wrappers
+│   └── types/                 # Canonical TypeScript interfaces (api.ts, etc.)
+├── functions/                 # Firebase Cloud Functions v2 (OTP verification, readiness triggers)
+├── docs/                      # Architecture, DB Schema, AI Workflows, Demo Video & Screenshots
+├── firestore.rules            # Strict per-user Firestore security rules
+├── firestore.indexes.json     # Composite index definitions
+├── storage.rules              # 10 MB user-scoped Cloud Storage rules
+└── firebase.json              # Hosting & Firebase CLI configuration
+```
+
+</details>
 
 ---
 
-## Demo Video
+## ⚡ Quick Start Guide
 
-<div align="center">
+> [!TIP]
+> Requires **Node.js 20+**, **Firebase CLI** (`npm install -g firebase-tools`), and a Firebase project with **Auth**, **Firestore**, **Storage**, and **Firebase AI Logic** enabled.
 
-[![Watch CareerPilot AI Demo on YouTube](docs/youtube-thumbnail.png)](https://youtu.be/PhGoXW1Q9Gc)
+<details>
+<summary><strong>Step-by-step installation, environment setup & deployment commands</strong></summary>
 
-**[Watch Full Narrated Demo on YouTube (3:14)](https://youtu.be/PhGoXW1Q9Gc)** · **[Download / Play Local MP4](docs/CareerPilot-AI-YouTube-Demo.mp4)**
-
-*Full walkthrough: Landing Page → Sign-In → Fullscreen Technical Assessment & Diagnostic Scorecard → 3-Phase Roadmap → Portfolio Workspace → Skill Gap & Progress Analytics.*
-
-</div>
-
----
-
-## Screenshots
-
-| Landing Page & Interactive Preview | Career Command Center Dashboard |
-| :--- | :--- |
-| ![Landing Page](docs/screenshots/landing.jpg) | ![Career Command Center Dashboard](docs/screenshots/dashboard.jpg) |
-
-| Fullscreen Technical Assessment | Personalized Learning Roadmap |
-| :--- | :--- |
-| ![Fullscreen Technical Assessment](docs/screenshots/assessment.jpg) | ![Personalized Learning Roadmap](docs/screenshots/roadmap.jpg) |
-
----
-
-## Installation & Setup
-
-### Prerequisites
-- **Node.js** `20+`
-- **Firebase CLI**: `npm install -g firebase-tools`
-- A **Firebase project** with **Authentication** (Email/Password + Google), **Cloud Firestore**, **Cloud Storage**, and **Firebase AI Logic** enabled.
-
-### 1. Clone & Install Dependencies
+### 1. Clone & Install
 ```bash
 git clone https://github.com/Next-Gen-Coder-2007/Career-Pilot-AI.git
 cd Career-Pilot-AI
@@ -247,7 +305,7 @@ npm install
 ```bash
 cp .env.example .env.local
 ```
-Update `.env.local` with your Firebase Web SDK credentials:
+Populate `.env.local` with your Firebase Web SDK config:
 ```env
 VITE_FIREBASE_API_KEY=your-firebase-api-key
 VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
@@ -257,13 +315,13 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=your-messaging-sender-id
 VITE_FIREBASE_APP_ID=your-firebase-app-id
 ```
 
-### 3. Deploy Firestore Rules, Indexes, Storage & Cloud Functions
+### 3. Deploy Firebase Rules, Indexes, Storage & Cloud Functions
 ```bash
 firebase login
 firebase use your-project-id
 firebase deploy --only firestore:rules,firestore:indexes,storage
 
-# Configure Nodemailer SMTP secrets for email verification
+# Configure SMTP secrets for OTP email verification
 firebase functions:secrets:set SMTP_HOST
 firebase functions:secrets:set SMTP_PORT
 firebase functions:secrets:set SMTP_USER
@@ -274,26 +332,35 @@ cd functions && npm install && npm run build && cd ..
 firebase deploy --only functions
 ```
 
-### 4. Run Locally or Deploy to Firebase Hosting
+### 4. Run Locally or Build for Production
 ```bash
-# Local development server
+# Start local development server
 npm run dev
 
-# Typecheck, production build, and deploy to Firebase Hosting
+# Typecheck & build production bundle
 npm run typecheck && npm run build
-firebase deploy --only hosting
 ```
+
+</details>
 
 ---
 
-## Documentation
+## 📚 Technical Documentation
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Firebase-native architecture and module boundaries.
-- [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) — Cloud Firestore collections, subcollections, and security rules.
-- [`docs/API_AND_AI_WORKFLOWS.md`](docs/API_AND_AI_WORKFLOWS.md) — Firebase AI Logic schemas and Cloud Functions v2.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Firebase-native architecture and module boundaries
+- [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) — Cloud Firestore collections, subcollections, and security rules
+- [`docs/API_AND_AI_WORKFLOWS.md`](docs/API_AND_AI_WORKFLOWS.md) — Firebase AI Logic schemas and Cloud Functions v2
 
 ---
 
 <div align="center">
-  <p>Built with React, TypeScript, Tailwind CSS, Motion, Recharts, and Firebase.</p>
+
+<a href="#careerpilot-ai">
+  <img src="https://img.shields.io/badge/⬆_Back_to_Top-635BFF?style=for-the-badge" alt="Back to Top" />
+</a>
+
+<br />
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4F46E5,50:635BFF,100:0EA5E9&height=110&section=footer" alt="CareerPilot AI Footer" width="100%" />
+
 </div>
